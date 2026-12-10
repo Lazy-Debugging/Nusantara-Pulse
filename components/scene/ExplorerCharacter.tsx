@@ -416,12 +416,17 @@ export function ExplorerCharacter({
       onReachTarget();
     }
 
-    const isMoving = Math.abs(moveX) > 0.01 || Math.abs(moveZ) > 0.01;
-    const isSprinting = keys.has('shift') || (!manualInput && walkTarget !== null);
-    const baseSpeed = isSprinting ? 5.8 : 3.2;
+    const rawMag = Math.hypot(moveX, moveZ);
+    const isMoving = rawMag > 0.01;
+    const analogScale = Math.min(1, rawMag);
+    const touchFullThrottle =
+      Math.hypot(touchMoveRef.current.x, touchMoveRef.current.z) >= 0.85;
+    const isSprinting =
+      keys.has('shift') || touchFullThrottle || (!manualInput && walkTarget !== null);
+    const baseSpeed = (isSprinting ? 5.4 : 3.2) * analogScale;
 
     if (isMoving) {
-      const len = Math.hypot(moveX, moveZ) || 1;
+      const len = rawMag || 1;
       const nx = moveX / len;
       const nz = moveZ / len;
 

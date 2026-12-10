@@ -13,10 +13,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Bot,
   ClipboardCheck,
   Clock,
@@ -49,6 +45,7 @@ import { CloudTransition } from '@/components/ui/CloudTransition';
 import { MapAudioButton } from '@/components/ui/MapAudioButton';
 import { CommodityDropdown } from '@/components/ui/CommodityDropdown';
 import { TimeMachineBar } from '@/components/ui/TimeMachineBar';
+import { MobileThumbstick } from '@/components/ui/MobileThumbstick';
 import {
   SimulatorPanel,
   type SavedScenarioItem,
@@ -1015,55 +1012,9 @@ export function MapStage() {
         </aside>
       )}
 
-      {/* D-Pad Sentuh khusus mobile/layar kecil (hilang di desktop agar layar bersih) */}
+      {/* Thumbstick 360° bergaya Roblox khusus HP / layar sentuh */}
       {cameraMode === 'third_person' && (
-        <div
-          aria-label="Kontrol gerak penjelajah"
-          className="pointer-events-auto fixed bottom-16 left-3 z-20 grid grid-cols-3 gap-1 rounded-2xl border-2 border-[#CFE6C2] bg-white/95 p-1.5 shadow-md md:hidden"
-        >
-          <div />
-          <button
-            type="button"
-            aria-label="Jalan ke utara"
-            onPointerDown={() => setTouchMove(0, -1)}
-            onPointerUp={() => setTouchMove(0, 0)}
-            onPointerLeave={() => setTouchMove(0, 0)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7FBEA] text-[#285943] active:bg-[#42B883] active:text-white"
-          >
-            <ArrowUp className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <div />
-          <button
-            type="button"
-            aria-label="Jalan ke barat"
-            onPointerDown={() => setTouchMove(-1, 0)}
-            onPointerUp={() => setTouchMove(0, 0)}
-            onPointerLeave={() => setTouchMove(0, 0)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7FBEA] text-[#285943] active:bg-[#42B883] active:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Jalan ke selatan"
-            onPointerDown={() => setTouchMove(0, 1)}
-            onPointerUp={() => setTouchMove(0, 0)}
-            onPointerLeave={() => setTouchMove(0, 0)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7FBEA] text-[#285943] active:bg-[#42B883] active:text-white"
-          >
-            <ArrowDown className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Jalan ke timur"
-            onPointerDown={() => setTouchMove(1, 0)}
-            onPointerUp={() => setTouchMove(0, 0)}
-            onPointerLeave={() => setTouchMove(0, 0)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7FBEA] text-[#285943] active:bg-[#42B883] active:text-white"
-          >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+        <MobileThumbstick onMove={setTouchMove} />
       )}
 
       {/* HUD Tengah-Bawah: 1 tombol aksi kuning fokus */}
