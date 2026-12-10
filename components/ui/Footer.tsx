@@ -1,0 +1,22 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+
+export function Footer() {
+  const pathname = usePathname();
+  if (pathname === '/peta') {
+    return null;
+  }
+
+  return (
+    <footer className="border-t border-[#D5EAC9] bg-[#EFF7DF] px-4 py-3 text-xs text-[#527C63] sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          NUSANTARA PULSE — Karya mahasiswa untuk TECHCOMFEST 2027,{' '}
+          <strong className="font-bold text-[#285943]">bukan situs resmi pemerintah</strong>.
+        </p>
+        <p className="text-[11px] font-semibold text-[#527C63]">Data saat ini berlabel CONTOH</p>
+      </div>
+    </footer>
+  );
+}
