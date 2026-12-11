@@ -23,7 +23,7 @@ export function TimeMachineBar({
   const isHistoris = index < tanggalList.length - 1;
 
   return (
-    <div className="island-panel pointer-events-auto w-72 space-y-2 p-3 sm:w-80">
+    <div className="island-panel pointer-events-auto w-full max-w-sm space-y-2 p-3 sm:w-80">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#285943]">
           <Clock className="h-3.5 w-3.5 text-[#42B883]" aria-hidden="true" />

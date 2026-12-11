@@ -72,34 +72,39 @@ export function CommodityDropdown({
     DAFTAR_KOMODITAS.find((item) => item.kode === value) ?? DAFTAR_KOMODITAS[0]!;
 
   return (
-    <div ref={containerRef} className="relative pointer-events-auto w-fit">
+    <div ref={containerRef} className="pointer-events-auto relative max-w-full">
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="island-pill inline-flex items-center gap-2 px-3.5 py-2 text-xs font-extrabold text-[#285943] hover:border-[#42B883] focus:outline-none focus:ring-2 focus:ring-[#42B883]"
+        className="island-pill inline-flex max-w-full items-center gap-1.5 px-2.5 py-1.5 text-xs font-extrabold text-[#285943] hover:border-[#42B883] focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:gap-2 sm:px-3.5 sm:py-2"
       >
-        <Package className="h-3.5 w-3.5 text-[#42B883]" aria-hidden="true" />
-        <span>{activeOption.label}</span>
+        <Package className="h-3.5 w-3.5 shrink-0 text-[#42B883]" aria-hidden="true" />
+        <span className="truncate">{activeOption.label}</span>
         {siagaCount !== undefined && (
           <>
-            <span className="h-3.5 w-px bg-[#D5EAC9]" aria-hidden="true" />
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#9F3518]">
+            <span className="h-3.5 w-px shrink-0 bg-[#D5EAC9]" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-extrabold text-[#9F3518]">
               <span className="inline-block h-2 w-2 rounded-full bg-[#FF8A65]" aria-hidden="true" />
-              <span>{siagaCount} Siaga</span>
+              <span>{siagaCount}</span>
+              <span className="hidden sm:inline">Siaga</span>
             </span>
           </>
         )}
-        {showContohBadge && <StatusBadge status="CONTOH" />}
+        {showContohBadge && (
+          <span className="hidden sm:inline-flex">
+            <StatusBadge status="CONTOH" />
+          </span>
+        )}
         <ChevronDown
-          className={`h-3.5 w-3.5 text-[#527C63] transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-3.5 w-3.5 shrink-0 text-[#527C63] transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
 
       {open && (
-        <div className="island-panel absolute left-0 top-full z-40 mt-2 w-64 p-2.5">
+        <div className="island-panel absolute left-0 top-full z-40 mt-2 w-[min(17rem,calc(100vw-1.5rem))] p-2.5">
           <div className="relative mb-2">
             <Search
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#527C63]"

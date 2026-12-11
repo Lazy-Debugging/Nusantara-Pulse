@@ -511,7 +511,7 @@ export function MapStage() {
 
   if (modeTampilan === '2d' || !webglTersedia) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4 px-4 pb-10 pt-20 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-4 px-3 pb-24 pt-4 sm:px-6 md:pb-10 md:pt-20">
         <div className="island-card flex flex-wrap items-center justify-between gap-3 p-4">
           <CommodityDropdown
             value={komoditas}
@@ -552,7 +552,7 @@ export function MapStage() {
   }
 
   return (
-    <div className="relative h-screen min-h-[580px] w-full overflow-hidden bg-[#65B9E8]">
+    <div className="relative h-[100dvh] min-h-[520px] w-full overflow-hidden bg-[#65B9E8]">
       {/* Transisi awan GPU-composited menuju model karakter */}
       <CloudTransition visible={introAktif} onSkip={() => setIntroAktif(false)} />
 
@@ -608,174 +608,181 @@ export function MapStage() {
         </CanvasErrorBoundary>
       )}
 
-      {/* HUD Kiri-Atas: HANYA 1 kapsul gabungan (Komoditas + Siaga + CONTOH) */}
-      <div className="pointer-events-none fixed left-3 top-16 z-20 sm:left-4 xl:top-3.5">
-        <CommodityDropdown
-          value={komoditas}
-          onChange={handleChangeKomoditas}
-          siagaCount={jumlahSiaga}
-          showContohBadge
-        />
-      </div>
-
-      {/* HUD Kanan-Atas: 1 dock ikon tunggal ringkas (Audio, Mesin Waktu, Kamera, Tabel 2D, Legenda) */}
-      <div className="pointer-events-none fixed right-3 top-16 z-20 flex flex-col items-end gap-2 sm:right-4 xl:top-3.5">
-        <div className="island-pill pointer-events-auto flex items-center gap-0.5 px-1.5 py-1">
-          <MapAudioButton embedded />
-
-          <button
-            type="button"
-            title="Mesin Waktu"
-            aria-label="Buka atau tutup Mesin Waktu"
-            onClick={() => {
-              setTimeMachineOpen((v) => !v);
-              setLegendOpen(false);
-            }}
-            className={`relative inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] ${
-              timeMachineOpen || isTanggalHistoris
-                ? 'bg-[#42B883] text-white'
-                : 'text-[#285943] hover:bg-[#DDF2D7]'
-            }`}
-          >
-            <Clock className="h-4 w-4" aria-hidden="true" />
-            {isTanggalHistoris && !timeMachineOpen && (
-              <span
-                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FFCF56]"
-                aria-hidden="true"
-              />
-            )}
-          </button>
-
-          <button
-            type="button"
-            title={
-              cameraMode === 'third_person'
-                ? 'Pindah ke Kamera Orbit'
-                : 'Pindah ke Kamera Karakter'
-            }
-            aria-label={
-              cameraMode === 'third_person'
-                ? 'Pindah ke Kamera Orbit'
-                : 'Pindah ke Kamera Karakter'
-            }
-            onClick={() => {
-              const nextMode: CameraMode =
-                cameraMode === 'third_person' ? 'orbit' : 'third_person';
-              setCameraMode(nextMode);
-              if (nextMode === 'orbit') {
-                setFlyTarget(null);
-              }
-            }}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] ${
-              cameraMode === 'orbit'
-                ? 'bg-[#E1F3FF] text-[#145882]'
-                : 'text-[#285943] hover:bg-[#DDF2D7]'
-            }`}
-          >
-            {cameraMode === 'third_person' ? (
-              <Globe2 className="h-4 w-4 text-[#65B9E8]" aria-hidden="true" />
-            ) : (
-              <Footprints className="h-4 w-4 text-[#42B883]" aria-hidden="true" />
-            )}
-          </button>
-
-          {cameraMode === 'orbit' && (
-            <button
-              type="button"
-              onClick={handleResetKamera}
-              title="Reset Kamera"
-              aria-label="Reset Kamera"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#285943] transition-colors hover:bg-[#DDF2D7] focus:outline-none focus:ring-2 focus:ring-[#42B883]"
-            >
-              <RotateCcw className="h-4 w-4 text-[#42B883]" aria-hidden="true" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setModeTampilan('2d')}
-            title="Lihat Tabel 2D"
-            aria-label="Lihat Tabel 2D"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#285943] transition-colors hover:bg-[#DDF2D7] focus:outline-none focus:ring-2 focus:ring-[#42B883]"
-          >
-            <Table2 className="h-4 w-4 text-[#65B9E8]" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            title="Legenda Risiko"
-            aria-label="Buka atau tutup legenda risiko"
-            onClick={() => {
-              setLegendOpen((v) => !v);
-              setTimeMachineOpen(false);
-            }}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] ${
-              legendOpen
-                ? 'bg-[#42B883] text-white'
-                : 'text-[#285943] hover:bg-[#DDF2D7]'
-            }`}
-          >
-            <Info className="h-4 w-4" aria-hidden="true" />
-          </button>
+      {/* HUD Atas: 1 baris responsif (kiri komoditas + kanan dock ikon, tidak saling menumpuk di HP 360px) */}
+      <div className="pointer-events-none fixed inset-x-2.5 top-2.5 z-20 flex items-start justify-between gap-2 sm:inset-x-4 md:top-16 xl:top-3.5">
+        <div className="min-w-0 shrink">
+          <CommodityDropdown
+            value={komoditas}
+            onChange={handleChangeKomoditas}
+            siagaCount={jumlahSiaga}
+            showContohBadge
+          />
         </div>
 
-        {/* Popover Mesin Waktu (hanya muncul saat ikon Jam diklik) */}
-        {timeMachineOpen && (
-          <TimeMachineBar
-            tanggalList={TANGGAL_HISTORIS_CONTOH}
-            index={tanggalIdx}
-            onChangeIndex={(idx) => {
-              setTanggalIdx(idx);
-              if (idx >= TANGGAL_HISTORIS_CONTOH.length - 1) {
-                setTampilkanAktual(false);
-              }
-            }}
-            tampilkanAktual={tampilkanAktual}
-            onToggleAktual={() => setTampilkanAktual((v) => !v)}
-          />
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="island-pill pointer-events-auto flex items-center gap-0.5 px-1 py-1 sm:px-1.5">
+            <MapAudioButton embedded />
 
-        {/* Popover Legenda Risiko (hanya muncul saat ikon Info diklik) */}
-        {legendOpen && (
-          <div className="island-panel pointer-events-auto w-56 space-y-2 p-3 text-xs">
-            <div className="flex items-center justify-between font-extrabold text-[#285943]">
-              <span>Legenda Risiko</span>
+            <button
+              type="button"
+              title="Mesin Waktu"
+              aria-label="Buka atau tutup Mesin Waktu"
+              onClick={() => {
+                setTimeMachineOpen((v) => !v);
+                setLegendOpen(false);
+              }}
+              className={`relative inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
+                timeMachineOpen || isTanggalHistoris
+                  ? 'bg-[#42B883] text-white'
+                  : 'text-[#285943] hover:bg-[#DDF2D7]'
+              }`}
+            >
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              {isTanggalHistoris && !timeMachineOpen && (
+                <span
+                  className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FFCF56]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              title={
+                cameraMode === 'third_person'
+                  ? 'Pindah ke Kamera Orbit'
+                  : 'Pindah ke Kamera Karakter'
+              }
+              aria-label={
+                cameraMode === 'third_person'
+                  ? 'Pindah ke Kamera Orbit'
+                  : 'Pindah ke Kamera Karakter'
+              }
+              onClick={() => {
+                const nextMode: CameraMode =
+                  cameraMode === 'third_person' ? 'orbit' : 'third_person';
+                setCameraMode(nextMode);
+                if (nextMode === 'orbit') {
+                  setFlyTarget(null);
+                }
+              }}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
+                cameraMode === 'orbit'
+                  ? 'bg-[#E1F3FF] text-[#145882]'
+                  : 'text-[#285943] hover:bg-[#DDF2D7]'
+              }`}
+            >
+              {cameraMode === 'third_person' ? (
+                <Globe2 className="h-4 w-4 text-[#65B9E8]" aria-hidden="true" />
+              ) : (
+                <Footprints className="h-4 w-4 text-[#42B883]" aria-hidden="true" />
+              )}
+            </button>
+
+            {cameraMode === 'orbit' && (
               <button
                 type="button"
-                aria-label="Tutup legenda"
-                onClick={() => setLegendOpen(false)}
-                className="text-[#527C63] hover:text-[#285943]"
+                onClick={handleResetKamera}
+                title="Reset Kamera"
+                aria-label="Reset Kamera"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#285943] transition-colors hover:bg-[#DDF2D7] focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <RotateCcw className="h-4 w-4 text-[#42B883]" aria-hidden="true" />
               </button>
-            </div>
-            <div className="space-y-1.5">
-              {LEGENDA_RISIKO.map((item) => (
-                <div key={item.risiko} className="flex items-center gap-2 font-bold text-[#285943]">
-                  <span
-                    className="inline-block h-3 w-3 shrink-0 rounded-full border border-[#285943]/30"
-                    style={{ backgroundColor: item.warna }}
-                    aria-hidden="true"
-                  />
-                  <span>{LABEL_RISIKO[item.risiko]}</span>
-                </div>
-              ))}
-            </div>
-            <p className="border-t border-[#E7F3DF] pt-1.5 text-[10px] text-[#527C63]">
-              Desktop: WASD / Panah jalan · Shift cepat · E periksa · Klik pulau menuju lokasi.
-            </p>
-            {drawCalls !== null && (
-              <p className="font-mono text-[10px] font-bold text-[#285943]">
-                WebGL render: {drawCalls} draw calls
-              </p>
             )}
+
+            <button
+              type="button"
+              onClick={() => setModeTampilan('2d')}
+              title="Lihat Tabel 2D"
+              aria-label="Lihat Tabel 2D"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#285943] transition-colors hover:bg-[#DDF2D7] focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8"
+            >
+              <Table2 className="h-4 w-4 text-[#65B9E8]" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              title="Legenda Risiko"
+              aria-label="Buka atau tutup legenda risiko"
+              onClick={() => {
+                setLegendOpen((v) => !v);
+                setTimeMachineOpen(false);
+              }}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
+                legendOpen
+                  ? 'bg-[#42B883] text-white'
+                  : 'text-[#285943] hover:bg-[#DDF2D7]'
+              }`}
+            >
+              <Info className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-        )}
+
+          {/* Popover Mesin Waktu (responsif penuh lebar di HP) */}
+          {timeMachineOpen && (
+            <div className="fixed inset-x-3 top-14 z-30 flex justify-end sm:static sm:inset-auto">
+              <TimeMachineBar
+                tanggalList={TANGGAL_HISTORIS_CONTOH}
+                index={tanggalIdx}
+                onChangeIndex={(idx) => {
+                  setTanggalIdx(idx);
+                  if (idx >= TANGGAL_HISTORIS_CONTOH.length - 1) {
+                    setTampilkanAktual(false);
+                  }
+                }}
+                tampilkanAktual={tampilkanAktual}
+                onToggleAktual={() => setTampilkanAktual((v) => !v)}
+              />
+            </div>
+          )}
+
+          {/* Popover Legenda Risiko (responsif rapi di HP) */}
+          {legendOpen && (
+            <div className="fixed inset-x-3 top-14 z-30 flex justify-end sm:static sm:inset-auto">
+              <div className="island-panel pointer-events-auto w-full max-w-xs space-y-2 p-3 text-xs sm:w-56">
+                <div className="flex items-center justify-between font-extrabold text-[#285943]">
+                  <span>Legenda Risiko</span>
+                  <button
+                    type="button"
+                    aria-label="Tutup legenda"
+                    onClick={() => setLegendOpen(false)}
+                    className="text-[#527C63] hover:text-[#285943]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {LEGENDA_RISIKO.map((item) => (
+                    <div key={item.risiko} className="flex items-center gap-2 font-bold text-[#285943]">
+                      <span
+                        className="inline-block h-3 w-3 shrink-0 rounded-full border border-[#285943]/30"
+                        style={{ backgroundColor: item.warna }}
+                        aria-hidden="true"
+                      />
+                      <span>{LABEL_RISIKO[item.risiko]}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="border-t border-[#E7F3DF] pt-1.5 text-[10px] text-[#527C63]">
+                  HP: Geser joystick kiri bawah untuk jalan/berlayar · Ketuk pulau/tombol kuning untuk periksa.
+                </p>
+                {drawCalls !== null && (
+                  <p className="font-mono text-[10px] font-bold text-[#285943]">
+                    WebGL render: {drawCalls} draw calls
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* HUD Kanan: Panel Detail & Simulator — TERTUTUP awal, baru muncul saat provinsi diperiksa */}
+      {/* HUD Detail & Simulator — Bottom Sheet penuh di HP (di atas navbar bawah), panel kanan di desktop */}
       {panelTerbuka && provinsiTerpilih && (
-        <aside className="island-panel fixed bottom-16 right-3 z-20 max-h-[58vh] w-[calc(100%-1.5rem)] overflow-y-auto p-4 sm:bottom-auto sm:right-4 sm:top-28 sm:max-h-[calc(100vh-8.5rem)] sm:w-92 xl:top-16 xl:max-h-[calc(100vh-5.5rem)]">
+        <aside className="island-panel fixed inset-x-2.5 bottom-[4.85rem] z-30 max-h-[68dvh] overflow-y-auto p-4 md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:z-20 md:max-h-[calc(100vh-8.5rem)] md:w-92 xl:top-16 xl:max-h-[calc(100vh-5.5rem)]">
+          {/* Pegangan visual bottom sheet di HP */}
+          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[#CFE6C2] md:hidden" aria-hidden="true" />
           <div className="space-y-3">
             {/* Header Provinsi + tombol tutup */}
             <div className="flex items-start justify-between gap-2 border-b-2 border-[#E7F3DF] pb-2.5">
@@ -1012,26 +1019,34 @@ export function MapStage() {
         </aside>
       )}
 
-      {/* Thumbstick 360° bergaya Roblox khusus HP / layar sentuh */}
-      {cameraMode === 'third_person' && (
+      {/* Thumbstick 360° bergaya Roblox khusus HP / layar sentuh (tersembunyi saat panel detail terbuka di HP) */}
+      {cameraMode === 'third_person' && !panelTerbuka && (
         <MobileThumbstick onMove={setTouchMove} />
       )}
 
-      {/* HUD Tengah-Bawah: 1 tombol aksi kuning fokus */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-3">
+      {/* HUD Aksi Kuning: di HP duduk di samping thumbstick di atas navbar bawah; di desktop di tengah bawah */}
+      <div
+        className={`pointer-events-none fixed z-20 flex px-2 md:inset-x-0 md:bottom-4 md:justify-center md:px-3 ${
+          panelTerbuka ? 'hidden md:flex' : ''
+        } ${
+          cameraMode === 'third_person'
+            ? 'bottom-[5.5rem] left-[6.6rem] right-2 justify-end md:left-0 md:right-0'
+            : 'inset-x-0 bottom-[5.25rem] justify-center'
+        }`}
+      >
         {cameraMode === 'third_person' && provinsiTerdekat ? (
           <button
             type="button"
             onClick={() => handlePilihProvinsi(provinsiTerdekat.provinsiId)}
-            className="island-btn pointer-events-auto flex items-center gap-2 bg-[#FFCF56] px-5 py-2.5 text-xs font-extrabold text-[#285943] hover:bg-[#ffd875] focus:outline-none focus:ring-2 focus:ring-[#42B883]"
+            className="island-btn pointer-events-auto flex max-w-full items-center gap-1.5 bg-[#FFCF56] px-3.5 py-2 text-[11px] font-extrabold text-[#285943] hover:bg-[#ffd875] focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:gap-2 sm:px-5 sm:py-2.5 sm:text-xs"
           >
-            <MapPin className="h-4 w-4 text-[#285943]" aria-hidden="true" />
-            <span>
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#285943] sm:h-4 sm:w-4" aria-hidden="true" />
+            <span className="truncate">
               Periksa {provinsiTerdekat.nama}
               {provinsiTerdekat.selisihMedian30h !== null
                 ? ` (${formatPersen(provinsiTerdekat.selisihMedian30h)})`
-                : ' (Data tidak tersedia)'}{' '}
-              · Tekan &apos;E&apos; atau Ketuk
+                : ''}
+              <span className="hidden md:inline"> · Tekan &apos;E&apos; atau Ketuk</span>
             </span>
           </button>
         ) : sorotanSiaga ? (
@@ -1042,12 +1057,12 @@ export function MapStage() {
                 ? handleWalkToProvince(sorotanSiaga.provinsiId)
                 : handlePilihProvinsi(sorotanSiaga.provinsiId)
             }
-            className="island-btn pointer-events-auto flex items-center gap-2 bg-[#FFCF56] px-5 py-2.5 text-xs font-extrabold text-[#285943] hover:bg-[#ffd875] focus:outline-none focus:ring-2 focus:ring-[#42B883]"
+            className="island-btn pointer-events-auto flex max-w-full items-center gap-1.5 bg-[#FFCF56] px-3.5 py-2 text-[11px] font-extrabold text-[#285943] hover:bg-[#ffd875] focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:gap-2 sm:px-5 sm:py-2.5 sm:text-xs"
           >
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#FF8A65]" aria-hidden="true" />
-            <span>
+            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#FF8A65]" aria-hidden="true" />
+            <span className="truncate">
               {cameraMode === 'third_person'
-                ? `Berlayar ke Pulau Siaga: ${sorotanSiaga.nama}`
+                ? `Ke Siaga: ${sorotanSiaga.nama}`
                 : `Terbang ke Siaga: ${sorotanSiaga.nama} (${formatPersen(sorotanSiaga.selisihMedian30h)})`}
             </span>
           </button>

@@ -6,8 +6,8 @@ interface MobileThumbstickProps {
   onMove: (x: number, z: number) => void;
 }
 
-const OUTER_RADIUS = 48; // px (total lebar 96px + padding)
-const MAX_KNOB_OFFSET = 34; // px jarak maksimal geser tombol tengah
+const OUTER_RADIUS = 40; // px (total 92px agar pas di layar HP 360-390px)
+const MAX_KNOB_OFFSET = 28; // px jarak maksimal geser tombol tengah
 const DEADZONE = 0.12;
 
 export function MobileThumbstick({ onMove }: MobileThumbstickProps) {
@@ -83,8 +83,8 @@ export function MobileThumbstick({ onMove }: MobileThumbstickProps) {
       onPointerMove={handlePointerMove}
       onPointerUp={handleRelease}
       onPointerCancel={handleRelease}
-      style={{ width: OUTER_RADIUS * 2 + 16, height: OUTER_RADIUS * 2 + 16 }}
-      className={`pointer-events-auto fixed bottom-16 left-4 z-20 flex touch-none select-none items-center justify-center rounded-full border-2 transition-colors md:hidden [@media(pointer:coarse)]:flex ${
+      style={{ width: OUTER_RADIUS * 2 + 12, height: OUTER_RADIUS * 2 + 12 }}
+      className={`pointer-events-auto fixed bottom-[5.15rem] left-3 z-20 flex touch-none select-none items-center justify-center rounded-full border-2 transition-colors md:bottom-5 md:left-4 md:hidden [@media(pointer:coarse)]:flex ${
         active
           ? 'border-[#42B883] bg-white/45 shadow-lg'
           : 'border-white/75 bg-[#285943]/25 shadow-md'
@@ -103,7 +103,7 @@ export function MobileThumbstick({ onMove }: MobileThumbstickProps) {
           transform: `translate3d(${knob.x}px, ${knob.y}px, 0)`,
           transition: active ? 'none' : 'transform 140ms ease-out',
         }}
-        className={`pointer-events-none h-12 w-12 rounded-full border-2 shadow-md ${
+        className={`pointer-events-none h-10 w-10 rounded-full border-2 shadow-md ${
           active
             ? 'border-[#285943] bg-[#42B883]'
             : 'border-[#285943]/70 bg-white/90'

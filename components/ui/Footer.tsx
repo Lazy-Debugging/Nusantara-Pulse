@@ -9,7 +9,7 @@ export function Footer() {
   }
 
   return (
-    <footer className="border-t border-[#D5EAC9] bg-[#EFF7DF] px-4 py-3 text-xs text-[#527C63] sm:px-6">
+    <footer className="border-t border-[#D5EAC9] bg-[#EFF7DF] px-4 pb-24 pt-3 text-xs text-[#527C63] md:pb-3 sm:px-6">
       <div className="mx-auto flex max-w-7xl flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <p>
           NUSANTARA PULSE — Karya mahasiswa untuk TECHCOMFEST 2027,{' '}

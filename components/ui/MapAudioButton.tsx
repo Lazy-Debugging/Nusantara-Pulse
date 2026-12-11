@@ -78,7 +78,7 @@ export function MapAudioButton({ embedded = false }: MapAudioButtonProps) {
       aria-label={playing ? 'Bisukan musik latar' : 'Putar musik latar'}
       className={
         embedded
-          ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#285943] transition-colors hover:bg-[#DDF2D7] focus:outline-none focus:ring-2 focus:ring-[#42B883]'
+          ? 'inline-flex h-7 w-7 items-center justify-center rounded-full text-[#285943] transition-colors hover:bg-[#DDF2D7] focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8'
           : 'island-pill pointer-events-auto inline-flex h-9 w-9 items-center justify-center text-[#285943] hover:border-[#42B883] focus:outline-none focus:ring-2 focus:ring-[#42B883]'
       }
     >
