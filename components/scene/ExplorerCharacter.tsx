@@ -416,14 +416,17 @@ export function ExplorerCharacter({
       onReachTarget();
     }
 
+    const touchMag = Math.hypot(touchMoveRef.current.x, touchMoveRef.current.z);
+    const isUsingTouch = touchMag > 0.01 && keys.size === 0;
     const rawMag = Math.hypot(moveX, moveZ);
     const isMoving = rawMag > 0.01;
     const analogScale = Math.min(1, rawMag);
-    const touchFullThrottle =
-      Math.hypot(touchMoveRef.current.x, touchMoveRef.current.z) >= 0.85;
     const isSprinting =
-      keys.has('shift') || touchFullThrottle || (!manualInput && walkTarget !== null);
-    const baseSpeed = (isSprinting ? 5.4 : 3.2) * analogScale;
+      keys.has('shift') || (!manualInput && walkTarget !== null);
+    // Di mobile (thumbstick), gunakan kurva halus dan kecepatan maks 2.1 agar mudah berhenti di provinsi kecil
+    const baseSpeed = isUsingTouch
+      ? 2.1 * Math.pow(analogScale, 1.35)
+      : (isSprinting ? 5.0 : 3.2) * analogScale;
 
     if (isMoving) {
       const len = rawMag || 1;
@@ -494,7 +497,7 @@ export function ExplorerCharacter({
         flagRef.current.rotation.y = Math.sin(wavePhaseRef.current * 2.2) * 0.16;
       }
     } else if (!reducedMotionRef.current && isMoving && !nowInBoat) {
-      walkPhaseRef.current += delta * (isSprinting ? 14 : 9);
+      walkPhaseRef.current += delta * (isSprinting ? 14 : isUsingTouch ? 7.5 : 9);
       const swing = Math.sin(walkPhaseRef.current) * 0.55;
       if (leftLegRef.current) leftLegRef.current.rotation.x = swing;
       if (rightLegRef.current) rightLegRef.current.rotation.x = -swing;
