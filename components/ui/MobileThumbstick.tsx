@@ -84,7 +84,7 @@ export function MobileThumbstick({ onMove }: MobileThumbstickProps) {
       onPointerUp={handleRelease}
       onPointerCancel={handleRelease}
       style={{ width: OUTER_RADIUS * 2 + 12, height: OUTER_RADIUS * 2 + 12 }}
-      className={`pointer-events-auto fixed bottom-[5.15rem] left-3 z-20 flex touch-none select-none items-center justify-center rounded-full border-2 transition-colors md:bottom-5 md:left-4 md:hidden [@media(pointer:coarse)]:flex ${
+      className={`pointer-events-auto fixed bottom-[calc(4.4rem+env(safe-area-inset-bottom))] left-3 z-20 flex touch-none select-none items-center justify-center rounded-full border-2 transition-colors md:bottom-5 md:left-4 md:hidden [@media(pointer:coarse)]:flex ${
         active
           ? 'border-[#42B883] bg-white/45 shadow-lg'
           : 'border-white/75 bg-[#285943]/25 shadow-md'

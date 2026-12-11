@@ -63,12 +63,12 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Mobile (< 768px): Bottom Navigation Bar rapi di bagian bawah layar */}
+      {/* Mobile (< 768px): Bottom Navigation Bar menempel penuh di bagian bawah layar (tidak floating) */}
       <nav
         aria-label="Navigasi utama mobile"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#D5EAC9] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_14px_rgba(40,89,67,0.08)] md:hidden"
       >
-        <div className="island-pill pointer-events-auto mx-auto grid max-w-md grid-cols-4 gap-1 p-1.5">
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
           {MENU_ITEMS.map((item) => {
             const aktif = pathname === item.href;
             const Icon = item.icon;
@@ -76,7 +76,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10px] font-extrabold transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-extrabold transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] ${
                   aktif
                     ? 'bg-[#42B883] text-white shadow-sm'
                     : 'text-[#527C63] active:bg-[#DDF2D7]'

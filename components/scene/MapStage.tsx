@@ -778,9 +778,9 @@ export function MapStage() {
         </div>
       </div>
 
-      {/* HUD Detail & Simulator — Bottom Sheet penuh di HP (di atas navbar bawah), panel kanan di desktop */}
+      {/* HUD Detail & Simulator — Bottom Sheet penuh di HP (tepat di atas navbar bawah), panel kanan di desktop */}
       {panelTerbuka && provinsiTerpilih && (
-        <aside className="island-panel fixed inset-x-2.5 bottom-[4.85rem] z-30 max-h-[68dvh] overflow-y-auto p-4 md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:z-20 md:max-h-[calc(100vh-8.5rem)] md:w-92 xl:top-16 xl:max-h-[calc(100vh-5.5rem)]">
+        <aside className="island-panel fixed inset-x-2.5 bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-30 max-h-[68dvh] overflow-y-auto p-4 md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:z-20 md:max-h-[calc(100vh-8.5rem)] md:w-92 xl:top-16 xl:max-h-[calc(100vh-5.5rem)]">
           {/* Pegangan visual bottom sheet di HP */}
           <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[#CFE6C2] md:hidden" aria-hidden="true" />
           <div className="space-y-3">
@@ -1030,8 +1030,8 @@ export function MapStage() {
           panelTerbuka ? 'hidden md:flex' : ''
         } ${
           cameraMode === 'third_person'
-            ? 'bottom-[5.5rem] left-[6.6rem] right-2 justify-end md:left-0 md:right-0'
-            : 'inset-x-0 bottom-[5.25rem] justify-center'
+            ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-[6.6rem] right-2 justify-end md:left-0 md:right-0'
+            : 'inset-x-0 bottom-[calc(4.45rem+env(safe-area-inset-bottom))] justify-center'
         }`}
       >
         {cameraMode === 'third_person' && provinsiTerdekat ? (
