@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Nunito_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/ui/Navbar';
@@ -17,6 +17,13 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
   display: 'swap',
 });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#F7FBEA',
+};
 
 export const metadata: Metadata = {
   title: 'NUSANTARA PULSE — Playful Geospatial Food Intelligence',
