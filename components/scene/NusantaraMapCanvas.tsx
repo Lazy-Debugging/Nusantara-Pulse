@@ -33,6 +33,11 @@ import type { ProvinceGeoModel } from '@/components/scene/geo/indonesiaGeo';
 
 export type CameraMode = 'third_person' | 'orbit';
 
+export interface StoryCameraWaypoint {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
 const WARNA_RISIKO: Record<Risiko, string> = {
   siaga: '#FF8A65',
   waspada: '#FFCF56',
@@ -323,6 +328,99 @@ function OrbitFlyToController({
   return null;
 }
 
+function StoryCameraController({
+  waypoints,
+  progressRef,
+  sharedLookAtRef,
+  smoothEntry,
+}: {
+  waypoints: StoryCameraWaypoint[];
+  progressRef: React.MutableRefObject<number>;
+  sharedLookAtRef?: React.MutableRefObject<THREE.Vector3>;
+  smoothEntry?: boolean;
+}) {
+  const { invalidate } = useThree();
+  const desiredPos = useMemo(() => new THREE.Vector3(), []);
+  const desiredTarget = useMemo(() => new THREE.Vector3(), []);
+  const currentTarget = useRef<THREE.Vector3>(OVERVIEW_TARGET.clone());
+  const initializedRef = useRef<boolean>(false);
+  const reducedMotionRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    reducedMotionRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const triggerRender = () => invalidate();
+    window.addEventListener('scroll', triggerRender, { passive: true });
+    window.addEventListener('resize', triggerRender, { passive: true });
+    invalidate();
+
+    return () => {
+      window.removeEventListener('scroll', triggerRender);
+      window.removeEventListener('resize', triggerRender);
+    };
+  }, [invalidate, waypoints]);
+
+  useFrame((state, rawDelta) => {
+    if (waypoints.length === 0) return;
+
+    const p = THREE.MathUtils.clamp(progressRef.current, 0, 1);
+    const maxIdx = waypoints.length - 1;
+    const scaled = p * maxIdx;
+    const idxA = Math.min(maxIdx, Math.floor(scaled));
+    const idxB = Math.min(maxIdx, idxA + 1);
+    const localT = scaled - idxA;
+    // Smoothstep untuk transisi kamera antar babak yang lembut
+    const smoothT = localT * localT * (3 - 2 * localT);
+
+    const wpA = waypoints[idxA]!;
+    const wpB = waypoints[idxB]!;
+
+    desiredPos.set(
+      THREE.MathUtils.lerp(wpA.position[0], wpB.position[0], smoothT),
+      THREE.MathUtils.lerp(wpA.position[1], wpB.position[1], smoothT),
+      THREE.MathUtils.lerp(wpA.position[2], wpB.position[2], smoothT),
+    );
+    desiredTarget.set(
+      THREE.MathUtils.lerp(wpA.target[0], wpB.target[0], smoothT),
+      THREE.MathUtils.lerp(wpA.target[1], wpB.target[1], smoothT),
+      THREE.MathUtils.lerp(wpA.target[2], wpB.target[2], smoothT),
+    );
+
+    const cam = state.camera;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      if (smoothEntry && sharedLookAtRef && !reducedMotionRef.current) {
+        // Kembali dari /peta ke Beranda: terbang naik mulus dari posisi terakhir
+        currentTarget.current.copy(sharedLookAtRef.current);
+        state.invalidate();
+      } else {
+        cam.position.copy(desiredPos);
+        currentTarget.current.copy(desiredTarget);
+      }
+    } else if (reducedMotionRef.current) {
+      cam.position.copy(desiredPos);
+      currentTarget.current.copy(desiredTarget);
+    } else {
+      const step = Math.min(1, Math.min(rawDelta, 0.05) * 6.5);
+      cam.position.lerp(desiredPos, step);
+      currentTarget.current.lerp(desiredTarget, step);
+
+      if (
+        cam.position.distanceTo(desiredPos) > 0.015 ||
+        currentTarget.current.distanceTo(desiredTarget) > 0.015
+      ) {
+        state.invalidate();
+      }
+    }
+
+    cam.lookAt(currentTarget.current);
+    sharedLookAtRef?.current.copy(currentTarget.current);
+  });
+
+  return null;
+}
+
 function DrawCallProbe({
   onStats,
   onSceneReady,
@@ -372,9 +470,14 @@ interface NusantaraMapCanvasProps {
   onSceneReady?: () => void;
   simulationVisual?: SimulationVisual3D | null;
   decisionPins?: DecisionPin3D[];
+  storyWaypoints?: StoryCameraWaypoint[];
+  storyProgressRef?: React.MutableRefObject<number>;
+  sharedLookAtRef?: React.MutableRefObject<THREE.Vector3>;
+  smoothStoryEntry?: boolean;
 }
 
 const DEFAULT_TOUCH_REF = { current: { x: 0, z: 0 } };
+const DEFAULT_STORY_PROGRESS_REF = { current: 0 };
 
 export default function NusantaraMapCanvas({
   geoModels,
@@ -396,6 +499,10 @@ export default function NusantaraMapCanvas({
   onSceneReady,
   simulationVisual = null,
   decisionPins = [],
+  storyWaypoints,
+  storyProgressRef = DEFAULT_STORY_PROGRESS_REF,
+  sharedLookAtRef,
+  smoothStoryEntry = false,
 }: NusantaraMapCanvasProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -449,6 +556,8 @@ export default function NusantaraMapCanvas({
   }, [geoModels, dataMap]);
 
   const isThirdPerson = !previewOnly && cameraMode === 'third_person';
+  const isStoryMode = Boolean(previewOnly && storyWaypoints && storyWaypoints.length > 0);
+  const needsContinuousFrame = isThirdPerson || Boolean(simulationVisual?.originCentroid);
 
   const handleProvinceSelect = (provinsiId: string, centroid: [number, number]) => {
     if (isThirdPerson && onIslandClickWalk) {
@@ -461,7 +570,7 @@ export default function NusantaraMapCanvas({
   return (
     <Canvas
       shadows
-      frameloop={isThirdPerson ? 'always' : 'demand'}
+      frameloop={needsContinuousFrame ? 'always' : 'demand'}
       dpr={[1, 1.5]}
       camera={{
         position: previewOnly ? [-0.6, 8.6, 11.4] : [0, 9.6, 12.4],
@@ -527,11 +636,17 @@ export default function NusantaraMapCanvas({
       />
 
       {/* Visualisasi Simulasi Tingkat 2 & 3: Pilar, Rute FDP, Truk/Kapal, Gudang & Pasar */}
-      {!previewOnly && <SimulationOverlay3D visual={simulationVisual} />}
+      {simulationVisual && (
+        <SimulationOverlay3D visual={simulationVisual} hideHtmlLabels={previewOnly} />
+      )}
 
       {/* Penanda Status Keputusan (Belum ditindaklanjuti / Ditinjau) pada Provinsi Siaga */}
-      {!previewOnly && !simulationVisual && (
-        <DecisionStatusMarkers3D pins={decisionPins} onSelectProvince={onSelect} />
+      {!simulationVisual && decisionPins.length > 0 && (
+        <DecisionStatusMarkers3D
+          pins={decisionPins}
+          onSelectProvince={onSelect}
+          hideHtmlLabels={previewOnly}
+        />
       )}
 
       {/* Karakter Penjelajah 3rd-POV */}
@@ -546,28 +661,38 @@ export default function NusantaraMapCanvas({
         onNearProvinceChange={onNearProvinceChange}
         onInspectProvince={onSelect}
         onIntroComplete={onIntroComplete}
+        sharedLookAtRef={sharedLookAtRef}
       />
 
-      {!isThirdPerson && (
-        <>
-          <OrbitFlyToController
-            controlsRef={controlsRef}
-            flyTarget={flyTarget}
-            resetSignal={resetSignal}
-            active={!previewOnly}
-          />
-          <OrbitControls
-            ref={controlsRef}
-            enableDamping={false}
-            enableZoom={!previewOnly}
-            enablePan={!previewOnly}
-            maxPolarAngle={Math.PI / 2.2}
-            minPolarAngle={Math.PI / 6}
-            minDistance={3.2}
-            maxDistance={46}
-            target={[0, 0.1, 0.25]}
-          />
-        </>
+      {isStoryMode && storyWaypoints ? (
+        <StoryCameraController
+          waypoints={storyWaypoints}
+          progressRef={storyProgressRef}
+          sharedLookAtRef={sharedLookAtRef}
+          smoothEntry={smoothStoryEntry}
+        />
+      ) : (
+        !isThirdPerson && (
+          <>
+            <OrbitFlyToController
+              controlsRef={controlsRef}
+              flyTarget={flyTarget}
+              resetSignal={resetSignal}
+              active={!previewOnly}
+            />
+            <OrbitControls
+              ref={controlsRef}
+              enableDamping={false}
+              enableZoom={!previewOnly}
+              enablePan={!previewOnly}
+              maxPolarAngle={Math.PI / 2.2}
+              minPolarAngle={Math.PI / 6}
+              minDistance={3.2}
+              maxDistance={46}
+              target={[0, 0.1, 0.25]}
+            />
+          </>
+        )
       )}
     </Canvas>
   );

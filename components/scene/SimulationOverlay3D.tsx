@@ -164,9 +164,11 @@ function MovingFdpVehicles({
 function OriginWarehouseMarker({
   position,
   label,
+  hideHtmlLabels = false,
 }: {
   position: [number, number, number];
   label: string;
+  hideHtmlLabels?: boolean;
 }) {
   return (
     <group position={position}>
@@ -179,11 +181,13 @@ function OriginWarehouseMarker({
         <coneGeometry args={[0.22, 0.12, 4]} />
         <meshStandardMaterial color="#42B883" roughness={0.6} />
       </mesh>
-      <Html position={[0, 0.48, 0]} center>
-        <div className="pointer-events-none whitespace-nowrap rounded-lg border border-[#42B883] bg-[#DDF2D7] px-2 py-0.5 text-[9px] font-extrabold text-[#285943] shadow-sm">
-          Gudang Asal · {label}
-        </div>
-      </Html>
+      {!hideHtmlLabels && (
+        <Html position={[0, 0.48, 0]} center>
+          <div className="pointer-events-none whitespace-nowrap rounded-lg border border-[#42B883] bg-[#DDF2D7] px-2 py-0.5 text-[9px] font-extrabold text-[#285943] shadow-sm">
+            Gudang Asal · {label}
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -191,9 +195,11 @@ function OriginWarehouseMarker({
 function TargetMarketMarker({
   position,
   label,
+  hideHtmlLabels = false,
 }: {
   position: [number, number, number];
   label: string;
+  hideHtmlLabels?: boolean;
 }) {
   return (
     <group position={position}>
@@ -206,11 +212,13 @@ function TargetMarketMarker({
         <boxGeometry args={[0.31, 0.06, 0.25]} />
         <meshStandardMaterial color="#FF8A65" roughness={0.6} />
       </mesh>
-      <Html position={[0, 0.42, 0]} center>
-        <div className="pointer-events-none whitespace-nowrap rounded-lg border border-[#FF8A65] bg-[#FFE5DC] px-2 py-0.5 text-[9px] font-extrabold text-[#9F3518] shadow-sm">
-          Pasar Tujuan · {label}
-        </div>
-      </Html>
+      {!hideHtmlLabels && (
+        <Html position={[0, 0.42, 0]} center>
+          <div className="pointer-events-none whitespace-nowrap rounded-lg border border-[#FF8A65] bg-[#FFE5DC] px-2 py-0.5 text-[9px] font-extrabold text-[#9F3518] shadow-sm">
+            Pasar Tujuan · {label}
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -218,9 +226,11 @@ function TargetMarketMarker({
 export function DecisionStatusMarkers3D({
   pins,
   onSelectProvince,
+  hideHtmlLabels = false,
 }: {
   pins: DecisionPin3D[];
   onSelectProvince: (provinsiId: string) => void;
+  hideHtmlLabels?: boolean;
 }) {
   if (pins.length === 0) return null;
 
@@ -246,29 +256,31 @@ export function DecisionStatusMarkers3D({
                 onSelectProvince(pin.provinsiId);
               }}
             >
-              <octahedronGeometry args={[0.11, 0]} />
+              <octahedronGeometry args={[0.13, 0]} />
               <meshStandardMaterial
                 color={belum ? '#FF8A65' : '#42B883'}
                 emissive={belum ? '#FF8A65' : '#42B883'}
-                emissiveIntensity={0.35}
+                emissiveIntensity={0.42}
                 roughness={0.35}
               />
             </mesh>
-            <Html position={[0, 0.56, 0]} center>
-              <button
-                type="button"
-                onClick={() => onSelectProvince(pin.provinsiId)}
-                className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[9px] font-extrabold shadow-sm transition-transform hover:scale-105 ${
-                  belum
-                    ? 'border-[#FF8A65] bg-[#FFE5DC] text-[#9F3518]'
-                    : 'border-[#42B883] bg-[#DDF2D7] text-[#285943]'
-                }`}
-              >
-                {belum
-                  ? `Belum ditindaklanjuti · ${pin.umurHari}h (CONTOH)`
-                  : `Keputusan: ${pin.statusTindakLanjut} (CONTOH)`}
-              </button>
-            </Html>
+            {!hideHtmlLabels && (
+              <Html position={[0, 0.56, 0]} center>
+                <button
+                  type="button"
+                  onClick={() => onSelectProvince(pin.provinsiId)}
+                  className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[9px] font-extrabold shadow-sm transition-transform hover:scale-105 ${
+                    belum
+                      ? 'border-[#FF8A65] bg-[#FFE5DC] text-[#9F3518]'
+                      : 'border-[#42B883] bg-[#DDF2D7] text-[#285943]'
+                  }`}
+                >
+                  {belum
+                    ? `Belum ditindaklanjuti · ${pin.umurHari}h (CONTOH)`
+                    : `Keputusan: ${pin.statusTindakLanjut} (CONTOH)`}
+                </button>
+              </Html>
+            )}
           </group>
         );
       })}
@@ -278,9 +290,13 @@ export function DecisionStatusMarkers3D({
 
 interface SimulationOverlay3DProps {
   visual: SimulationVisual3D | null;
+  hideHtmlLabels?: boolean;
 }
 
-export function SimulationOverlay3D({ visual }: SimulationOverlay3DProps) {
+export function SimulationOverlay3D({
+  visual,
+  hideHtmlLabels = false,
+}: SimulationOverlay3DProps) {
   const fdpRoute = useMemo(() => {
     if (!visual || visual.jenis !== 'fdp' || !visual.originCentroid) return null;
 
@@ -342,27 +358,30 @@ export function SimulationOverlay3D({ visual }: SimulationOverlay3DProps) {
           <meshBasicMaterial color="#285943" side={THREE.DoubleSide} />
         </mesh>
 
-        <Html position={[0, Math.max(beforeH, afterH) + 0.44, 0]} center>
-          <div className="pointer-events-none whitespace-nowrap rounded-xl border-2 border-[#42B883] bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#285943] shadow-md">
-            <div>
-              {visual.targetNama}:{' '}
-              <span className="text-[#42B883]">
-                {visual.perubahanTengahPersen > 0 ? '+' : ''}
-                {visual.perubahanTengahPersen.toFixed(1).replace('.', ',')}%
-              </span>{' '}
-              (SIMULASI)
+        {!hideHtmlLabels && (
+          <Html position={[0, Math.max(beforeH, afterH) + 0.44, 0]} center>
+            <div className="pointer-events-none whitespace-nowrap rounded-xl border-2 border-[#42B883] bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#285943] shadow-md">
+              <div>
+                {visual.targetNama}:{' '}
+                <span className="text-[#42B883]">
+                  {visual.perubahanTengahPersen > 0 ? '+' : ''}
+                  {visual.perubahanTengahPersen.toFixed(1).replace('.', ',')}%
+                </span>{' '}
+                (SIMULASI)
+              </div>
+              <div className="text-[9px] font-semibold text-[#527C63]">
+                Koral padat: Sebelum · Hijau transparan: Sesudah
+              </div>
             </div>
-            <div className="text-[9px] font-semibold text-[#527C63]">
-              Koral padat: Sebelum · Hijau transparan: Sesudah
-            </div>
-          </div>
-        </Html>
+          </Html>
+        )}
       </group>
 
       {/* Penanda Pasar Tujuan */}
       <TargetMarketMarker
         position={[tx + 0.34, beforeH + 0.08, tz + 0.18]}
         label={visual.targetNama}
+        hideHtmlLabels={hideHtmlLabels}
       />
 
       {/* Garis Rute Lengkung FDP + Truk / Kapal Bergerak + Gudang Asal (Tingkat 3) */}
@@ -384,20 +403,23 @@ export function SimulationOverlay3D({ visual }: SimulationOverlay3DProps) {
           <OriginWarehouseMarker
             position={[visual.originCentroid[0], 0.32, visual.originCentroid[1]]}
             label={visual.originNama ?? 'Asal'}
+            hideHtmlLabels={hideHtmlLabels}
           />
 
-          <Html position={[fdpRoute.mid.x, fdpRoute.mid.y + 0.32, fdpRoute.mid.z]} center>
-            <div className="pointer-events-none whitespace-nowrap rounded-xl border border-[#FFCF56] bg-[#FFF2C7] px-2.5 py-1 text-[10px] font-bold text-[#7A5600] shadow-sm">
-              <div>
-                FDP ({fdpRoute.satuPulau ? 'Truk Darat' : 'Kapal Laut'}): {visual.originNama ?? 'Asal'}{' '}
-                → {visual.targetNama}
-                {visual.jarakKm ? ` (~${visual.jarakKm} km garis lurus)` : ''}
+          {!hideHtmlLabels && (
+            <Html position={[fdpRoute.mid.x, fdpRoute.mid.y + 0.32, fdpRoute.mid.z]} center>
+              <div className="pointer-events-none whitespace-nowrap rounded-xl border border-[#FFCF56] bg-[#FFF2C7] px-2.5 py-1 text-[10px] font-bold text-[#7A5600] shadow-sm">
+                <div>
+                  FDP ({fdpRoute.satuPulau ? 'Truk Darat' : 'Kapal Laut'}):{' '}
+                  {visual.originNama ?? 'Asal'} → {visual.targetNama}
+                  {visual.jarakKm ? ` (~${visual.jarakKm} km garis lurus)` : ''}
+                </div>
+                <div className="text-[9px] font-medium">
+                  Rute ilustrasi, bukan jalur jalan atau laut sebenarnya
+                </div>
               </div>
-              <div className="text-[9px] font-medium">
-                Rute ilustrasi, bukan jalur jalan atau laut sebenarnya
-              </div>
-            </div>
-          </Html>
+            </Html>
+          )}
         </group>
       )}
     </group>

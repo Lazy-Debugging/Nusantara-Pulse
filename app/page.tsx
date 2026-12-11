@@ -1,216 +1,442 @@
 'use client';
 
+import { useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
 import {
-  AlertTriangle,
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from 'framer-motion';
+import {
+  BookOpen,
+  ClipboardCheck,
   Compass,
   Globe2,
-  MapPin,
-  PackageSearch,
   ShieldCheck,
-  TrendingUp,
 } from 'lucide-react';
 import { getRingkasan } from '@/lib/data';
+import { FIXTURE_CATATAN_KEPUTUSAN } from '@/lib/data/fixtures';
+import {
+  formatPersen,
+  formatRupiah,
+  LABEL_KOMODITAS,
+  LABEL_TINDAKAN,
+} from '@/lib/format';
 import { useAppStore } from '@/lib/store';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { HomePreviewStage } from '@/components/scene/HomePreviewStage';
-
-const LANGKAH = [
-  {
-    nomor: '1',
-    judul: 'Lihat Gejolaknya',
-    deskripsi: 'Kunjungi provinsi berstatus Siaga di peta 3D dan cek aturan yang terpicu.',
-  },
-  {
-    nomor: '2',
-    judul: 'Uji Pilihannya',
-    deskripsi: 'Bandingkan skenario intervensi GPM, FDP, atau SPHP dengan asumsi terbuka.',
-  },
-  {
-    nomor: '3',
-    judul: 'Tagih Keputusannya',
-    deskripsi: 'Catat alasan keputusan dan pantau tindak lanjutnya di Rapor Keputusan.',
-  },
-];
+import { RiskBadge } from '@/components/ui/RiskBadge';
+import { useSharedScene } from '@/components/scene/SharedSceneHost';
+import {
+  getKonsumsiDefaultTon,
+  jalankanSimulasiIlustratif,
+  TANGGAL_HISTORIS_CONTOH,
+} from '@/components/scene/data/timeMachineHelper';
 
 export default function BerandaPage() {
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const setPeranDemoAnalis = useAppStore((s) => s.setPeranDemoAnalis);
-  const ringkasanCabai = getRingkasan('cabai_merah');
+
+  const {
+    homeBeat: activeBeat,
+    setHomeBeat,
+    storyProgressRef,
+    webglTersedia,
+    canvasFailed,
+    geoLoading,
+    geoError,
+  } = useSharedScene();
+
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    storyProgressRef.current = 0;
+    setHomeBeat(0);
+  }, [storyProgressRef, setHomeBeat]);
+
+  const { scrollYProgress } = useScroll({
+    target: trackRef,
+    offset: ['start start', 'end end'],
+  });
+
+  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    const clamped = Math.max(0, Math.min(1, latest));
+    storyProgressRef.current = clamped;
+
+    const nextBeat =
+      clamped < 0.22 ? 0 : clamped < 0.52 ? 1 : clamped < 0.8 ? 2 : 3;
+    if (nextBeat !== activeBeat) {
+      setHomeBeat(nextBeat);
+    }
+  });
+
+  const ringkasanCabai = useMemo(() => getRingkasan('cabai_merah'), []);
   const jumlahSiaga = ringkasanCabai.filter((r) => r.risiko === 'siaga').length;
+  const sorotanKalbar =
+    ringkasanCabai.find((r) => r.provinsiId === '61') ??
+    ringkasanCabai.find((r) => r.risiko === 'siaga') ??
+    ringkasanCabai[0];
+
+  const contohSimulasiFdp = useMemo(() => {
+    const tanggalTerakhir =
+      TANGGAL_HISTORIS_CONTOH[TANGGAL_HISTORIS_CONTOH.length - 1] ?? '2026-12-08';
+    return jalankanSimulasiIlustratif(
+      {
+        jenis: 'fdp',
+        provinsiId: '61',
+        komoditas: 'cabai_merah',
+        tanggal: tanggalTerakhir,
+        volumeTon: 24,
+        asalProvinsiId: '35',
+        elastisitas: { rendah: -0.3, tengah: -0.5, tinggi: -0.7 },
+        tarifPerTonKm: 1800,
+      },
+      getKonsumsiDefaultTon('cabai_merah'),
+    );
+  }, []);
+
+  const contohKeputusan = FIXTURE_CATATAN_KEPUTUSAN[0];
 
   const handleCobaAnalis = () => {
     setPeranDemoAnalis(true);
     router.push('/peta');
   };
 
+  const fadeTransition = prefersReducedMotion
+    ? { duration: 0.01 }
+    : { duration: 0.32, ease: 'easeOut' as const };
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
-      {/* Hero Section bersih & ramah */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="island-panel flex flex-col items-start justify-between gap-5 p-6 sm:p-8 lg:flex-row lg:items-center"
-      >
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8ED081] bg-[#DDF2D7] px-3 py-1 font-extrabold text-[#285943]">
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>SDG 16 · Smart Governance</span>
-            </span>
-            <StatusBadge status="CONTOH" />
+    <div className="relative w-full">
+      {/* TRACK SCROLLYTELLING TRANSPARAN: memperlihatkan kanvas 3D persisten di belakangnya tanpa kedipan */}
+      <div ref={trackRef} className="relative h-[420vh] w-full">
+        <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
+          {/* Fallback ramah jika WebGL tidak tersedia atau GeoJSON sedang dimuat */}
+          {(!webglTersedia || canvasFailed) && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#E1F3FF] p-6 text-center text-sm font-semibold text-[#285943]">
+              Pratinjau 3D membutuhkan WebGL. Buka Jelajah Peta untuk menggunakan Tabel 2D aksesibel.
+            </div>
+          )}
+          {geoError && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#FFE5DC] p-6 text-center text-sm font-bold text-[#9F3518]">
+              {geoError}
+            </div>
+          )}
+          {webglTersedia && !canvasFailed && !geoError && geoLoading && (
+            <div className="pointer-events-none absolute inset-0 flex items-end justify-center bg-[#65B9E8]/35 pb-24 text-xs font-extrabold text-white">
+              Memuat GeoJSON 38 provinsi Indonesia...
+            </div>
+          )}
+
+          {/* Overlay Babak Aktif: hanya 1 babak tampil halus bergantian di tempat (crossfade), tanpa rel samping */}
+          <div className="pointer-events-none absolute inset-0 z-10">
+            <AnimatePresence mode="wait">
+              {activeBeat === 0 && (
+                <motion.div
+                  key="beat-0"
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -12 }}
+                  transition={fadeTransition}
+                  className="flex h-full w-full flex-col items-center justify-between px-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-8 text-center md:pb-8 md:pt-24"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at center, rgba(247,251,234,0.88) 0%, rgba(247,251,234,0.58) 48%, rgba(101,185,232,0.08) 85%)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1 text-[11px] font-extrabold text-[#285943] shadow-sm">
+                      <Compass className="h-3.5 w-3.5 text-[#42B883]" aria-hidden="true" />
+                      <span>SDG 16 · Smart Governance</span>
+                    </span>
+                    <StatusBadge status="CONTOH" />
+                  </div>
+
+                  <div className="mx-auto max-w-2xl space-y-5">
+                    <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-[#285943] sm:text-5xl">
+                      Lihat gejolaknya,{' '}
+                      <span className="text-[#1F8A5B]">uji pilihannya,</span> tagih keputusannya.
+                    </h1>
+
+                    <p className="mx-auto max-w-lg text-sm font-semibold leading-relaxed text-[#285943]/85 sm:text-base">
+                      Panggung 3D kepulauan Indonesia untuk memantau tekanan harga pangan dan
+                      menguji opsi intervensi secara terbuka.
+                    </p>
+
+                    {/* 3 Angka KPI tanpa kotak/border, menyatu langsung di atas panggung */}
+                    <div className="mx-auto grid max-w-md grid-cols-3 gap-4 pt-1">
+                      <div>
+                        <div className="text-2xl font-extrabold text-[#285943] sm:text-3xl">3</div>
+                        <div className="text-[11px] font-bold text-[#285943]/80">Komoditas</div>
+                      </div>
+                      <div>
+                        <div className="text-2xl font-extrabold text-[#285943] sm:text-3xl">38</div>
+                        <div className="text-[11px] font-bold text-[#285943]/80">Provinsi 3D</div>
+                      </div>
+                      <div>
+                        <div className="text-2xl font-extrabold text-[#B83B17] sm:text-3xl">
+                          {jumlahSiaga}
+                        </div>
+                        <div className="text-[11px] font-bold text-[#285943]/80">Siaga Cabai</div>
+                      </div>
+                    </div>
+
+                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 pt-1">
+                      <Link
+                        href="/peta"
+                        className="island-btn inline-flex items-center gap-2 bg-[#42B883] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-[#38a473] sm:px-6 sm:py-3 sm:text-sm"
+                      >
+                        <Globe2 className="h-4 w-4" aria-hidden="true" />
+                        <span>Buka Peta 3D</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleCobaAnalis}
+                        className="island-btn inline-flex items-center gap-2 bg-[#FFCF56] px-5 py-2.5 text-xs font-extrabold text-[#285943] hover:bg-[#ffd978] sm:px-6 sm:py-3 sm:text-sm"
+                      >
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        <span>Analis Demo</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Isyarat scroll minimalis di tepi bawah */}
+                  <div className="flex flex-col items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#285943]/85">
+                    <span>Gulir untuk tur 3D</span>
+                    <span className="h-2 w-2 rounded-full bg-[#42B883]" aria-hidden="true" />
+                    <span className="h-6 w-px bg-[#285943]/40" aria-hidden="true" />
+                  </div>
+                </motion.div>
+              )}
+
+              {activeBeat === 1 && (
+                <motion.div
+                  key="beat-1"
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -14 }}
+                  transition={fadeTransition}
+                  className="absolute inset-x-4 top-4 mx-auto max-w-sm md:inset-x-auto md:left-10 md:top-24 md:mx-0 md:max-w-[340px]"
+                >
+                  <div className="pointer-events-auto relative rounded-3xl bg-white/92 p-5 text-center shadow-[0_18px_42px_rgba(40,89,67,0.16)] md:text-left">
+                    <div className="mb-2.5 flex items-center justify-center gap-2 md:justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FF8A65] text-xs font-extrabold text-white shadow-sm">
+                          1
+                        </span>
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#9F3518]">
+                          Lihat Gejolaknya
+                        </span>
+                      </div>
+                      <StatusBadge status="CONTOH" />
+                    </div>
+
+                    <h2 className="text-lg font-extrabold leading-snug text-[#285943] sm:text-xl">
+                      Tekanan harga muncul langsung di peta 3D
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#527C63]">
+                      Tinggi dan warna pulau menandai selisih harga terhadap median 30 hari agar
+                      daerah Siaga langsung terlihat.
+                    </p>
+
+                    {sorotanKalbar && (
+                      <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl bg-[#FFF6F2] px-3.5 py-2.5 text-left">
+                        <div>
+                          <div className="text-xs font-extrabold text-[#285943]">
+                            {sorotanKalbar.nama} · {LABEL_KOMODITAS[sorotanKalbar.komoditas]}
+                          </div>
+                          <div className="mt-0.5 font-mono text-xs font-bold text-[#9F3518]">
+                            {formatRupiah(sorotanKalbar.harga)} (
+                            {formatPersen(sorotanKalbar.selisihMedian30h)})
+                          </div>
+                        </div>
+                        <RiskBadge risiko={sorotanKalbar.risiko} />
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {activeBeat === 2 && (
+                <motion.div
+                  key="beat-2"
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -14 }}
+                  transition={fadeTransition}
+                  className="absolute inset-x-4 top-4 mx-auto max-w-sm md:inset-x-auto md:left-10 md:top-24 md:mx-0 md:max-w-[340px]"
+                >
+                  <div className="pointer-events-auto relative rounded-3xl bg-white/92 p-5 text-center shadow-[0_18px_42px_rgba(40,89,67,0.16)] md:text-left">
+                    <div className="mb-2.5 flex items-center justify-center gap-2 md:justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#65B9E8] text-xs font-extrabold text-white shadow-sm">
+                          2
+                        </span>
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#145882]">
+                          Uji Pilihannya
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <StatusBadge status="SIMULASI" />
+                        <StatusBadge status="ASUMSI" />
+                      </div>
+                    </div>
+
+                    <h2 className="text-lg font-extrabold leading-snug text-[#285943] sm:text-xl">
+                      Simulasikan pasokan antar pulau
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#527C63]">
+                      Uji dampak <strong>GPM</strong>, <strong>FDP</strong>, atau{' '}
+                      <strong>SPHP</strong> dengan rute ilustrasi dan asumsi elastisitas yang
+                      terbuka.
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap justify-center gap-1.5 md:justify-start">
+                      <span className="rounded-full bg-[#E1F3FF] px-2.5 py-0.5 text-[10px] font-extrabold text-[#145882]">
+                        Jawa Timur → Kalimantan Barat
+                      </span>
+                      <span className="rounded-full bg-[#FFF2C7] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#7A5600]">
+                        {contohSimulasiFdp.perubahanHargaPersen
+                          ? `${formatPersen(contohSimulasiFdp.perubahanHargaPersen.rendah)} s.d. ${formatPersen(contohSimulasiFdp.perubahanHargaPersen.tinggi)}`
+                          : 'Ilustrasi'}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {activeBeat === 3 && (
+                <motion.div
+                  key="beat-3"
+                  initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -14 }}
+                  transition={fadeTransition}
+                  className="absolute inset-x-4 top-4 mx-auto max-w-sm md:inset-x-auto md:left-10 md:top-24 md:mx-0 md:max-w-[340px]"
+                >
+                  <div className="pointer-events-auto relative rounded-3xl bg-white/92 p-5 text-center shadow-[0_18px_42px_rgba(40,89,67,0.16)] md:text-left">
+                    <div className="mb-2.5 flex items-center justify-center gap-2 md:justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#42B883] text-xs font-extrabold text-white shadow-sm">
+                          3
+                        </span>
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#285943]">
+                          Tagih Keputusannya
+                        </span>
+                      </div>
+                      <StatusBadge status="CONTOH" />
+                    </div>
+
+                    <h2 className="text-lg font-extrabold leading-snug text-[#285943] sm:text-xl">
+                      Setiap peringatan punya jejak publik
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#527C63]">
+                      Pin hijau dan koral membedakan daerah yang sudah ditinjau dan belum
+                      ditindaklanjuti dalam Rapor Keputusan <em>append-only</em> (SDG 16).
+                    </p>
+
+                    {contohKeputusan && (
+                      <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-[#F7FBEA] px-3.5 py-2 text-left text-[11px]">
+                        <span className="font-extrabold text-[#285943]">
+                          {LABEL_TINDAKAN[contohKeputusan.skenario.jenis]} · BPS{' '}
+                          {contohKeputusan.skenario.provinsiId}
+                        </span>
+                        <span className="rounded-full bg-[#DDF2D7] px-2 py-0.5 text-[10px] font-extrabold text-[#285943]">
+                          {contohKeputusan.status}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#285943] sm:text-4xl">
-            Lihat gejolaknya, uji pilihannya, tagih keputusannya.
-          </h1>
-
-          <p className="max-w-2xl text-sm leading-relaxed text-[#527C63] sm:text-base">
-            Jelajahi kondisi harga pangan antarprovinsi Indonesia pada peta 3D interaktif, uji
-            dampak opsi intervensi, dan telusuri akuntabilitas setiap keputusan.
-          </p>
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/peta"
-            className="island-btn inline-flex shrink-0 items-center gap-2 bg-[#42B883] px-6 py-3.5 text-sm font-extrabold text-white hover:bg-[#38a473] focus:outline-none focus:ring-2 focus:ring-[#285943]"
+      {/* TRANSISI HORIZON LENGKUNG HALUS menuju Bagian Penutup Cream */}
+      <section className="pointer-events-auto relative z-20 -mt-16 bg-[#F7FBEA] pb-12 pt-4 sm:-mt-24">
+        <div
+          className="pointer-events-none absolute inset-x-0 -top-12 h-14 overflow-hidden sm:-top-20 sm:h-24"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 1440 120"
+            preserveAspectRatio="none"
+            className="h-full w-full fill-[#F7FBEA]"
           >
-            <Globe2 className="h-4 w-4" aria-hidden="true" />
-            <span>Buka Peta 3D Nusantara</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleCobaAnalis}
-            className="island-btn inline-flex shrink-0 items-center gap-2 bg-[#FFCF56] px-5 py-3.5 text-sm font-extrabold text-[#285943] hover:bg-[#ffd978] focus:outline-none focus:ring-2 focus:ring-[#42B883]"
-          >
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Coba sebagai Analis</span>
-          </button>
-        </div>
-      </motion.section>
-
-      {/* Ringkasan Pantauan */}
-      <section aria-labelledby="statistik-ringkas-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="statistik-ringkas-heading" className="text-lg font-extrabold text-[#285943]">
-            Ringkasan Pantauan Kepulauan
-          </h2>
-          <StatusBadge status="CONTOH" />
+            <path d="M0,120 L0,70 Q720,-20 1440,70 L1440,120 Z" />
+          </svg>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="island-card flex items-center gap-3.5 p-4">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DDF2D7] text-[#285943]">
-              <PackageSearch className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-xs font-bold text-[#527C63]">Komoditas Dipantau</div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold text-[#285943]">3</span>
-                <StatusBadge status="CONTOH" />
-              </div>
-              <div className="text-[11px] text-[#527C63]">Beras, Cabai Merah, Bawang Merah</div>
+        <div className="mx-auto max-w-4xl space-y-8 px-5 pt-4 text-center sm:px-8">
+          <div className="space-y-3">
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-[#42B883]">
+                NUSANTARA PULSE · SDG 16
+              </span>
+              <StatusBadge status="CONTOH" />
             </div>
-          </div>
-
-          <div className="island-card flex items-center gap-3.5 p-4">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E1F3FF] text-[#145882]">
-              <MapPin className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-xs font-bold text-[#527C63]">Peta GeoJSON</div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold text-[#285943]">38 Provinsi</span>
-                <StatusBadge status="CONTOH" />
-              </div>
-              <div className="text-[11px] text-[#527C63]">9 contoh aktif, lainnya tanpa data</div>
-            </div>
-          </div>
-
-          <div className="island-card flex items-center gap-3.5 p-4">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFE5DC] text-[#9F3518]">
-              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-xs font-bold text-[#527C63]">Peringatan Siaga (Cabai)</div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold text-[#285943]">{jumlahSiaga}</span>
-                <StatusBadge status="CONTOH" />
-              </div>
-              <div className="text-[11px] text-[#527C63]">Selisih median 30 hari ≥ 10%</div>
-            </div>
-          </div>
-
-          <div className="island-card flex items-center gap-3.5 p-4">
-            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EDE9FE] text-[#3F2E85]">
-              <TrendingUp className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="text-xs font-bold text-[#527C63]">Horizon Prakiraan</div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold text-[#285943]">7 &amp; 14 Hari</span>
-                <StatusBadge status="PREDIKSI" />
-              </div>
-              <div className="text-[11px] text-[#527C63]">Uji rolling-origin di Jalur B1</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Peta 3D Centerpiece */}
-      <section aria-labelledby="peta-utama-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="peta-utama-heading" className="text-lg font-extrabold text-[#285943]">
-              Pratinjau Kepulauan Pangan 3D
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#285943] sm:text-4xl">
+              Siap menjelajahi kepulauan pangan Nusantara?
             </h2>
-            <p className="text-xs text-[#527C63]">
-              Putar pratinjau di bawah atau masuk ke layar penuh untuk menjelajah bersama karakter.
+            <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#527C63]">
+              Masuk ke peta 3D layar penuh untuk menggerakkan karakter penjelajah, menggeser Mesin
+              Waktu, dan membandingkan skenario intervensi secara langsung.
             </p>
           </div>
-          <Link href="/peta" className="text-xs font-extrabold text-[#42B883] hover:underline">
-            Buka Layar Penuh →
-          </Link>
-        </div>
 
-        <div className="island-panel relative h-[360px] w-full overflow-hidden sm:h-[430px]">
-          <HomePreviewStage />
+          <div className="grid gap-6 border-y border-[#D5EAC9] py-6 text-left sm:grid-cols-3">
+            <div className="space-y-1">
+              <div className="text-xs font-extrabold text-[#FF8A65]">01 · LIHAT</div>
+              <div className="text-sm font-extrabold text-[#285943]">Gejolak 38 Provinsi</div>
+              <p className="text-xs leading-relaxed text-[#527C63]">
+                Pantau selisih harga terhadap median 30 hari dan prakiraan 7–14 hari berlabel jelas.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <div className="text-xs font-extrabold text-[#65B9E8]">02 · UJI</div>
+              <div className="text-sm font-extrabold text-[#285943]">Simulator Terbuka</div>
+              <p className="text-xs leading-relaxed text-[#527C63]">
+                Bandingkan hingga 3 skenario GPM, FDP, dan SPHP beserta elastisitas dan estimasi
+                biaya.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <div className="text-xs font-extrabold text-[#42B883]">03 · TAGIH</div>
+              <div className="text-sm font-extrabold text-[#285943]">Rapor Keputusan</div>
+              <p className="text-xs leading-relaxed text-[#527C63]">
+                Setiap peringatan meninggalkan alasan keputusan dan riwayat tindak lanjut publik.
+              </p>
+            </div>
+          </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4">
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/peta"
-              className="island-btn pointer-events-auto inline-flex items-center gap-2 bg-[#FFCF56] px-6 py-2.5 text-xs font-extrabold text-[#285943] hover:bg-[#ffd978]"
+              className="island-btn inline-flex w-full items-center justify-center gap-2 bg-[#42B883] px-7 py-3.5 text-sm font-extrabold text-white hover:bg-[#38a473] sm:w-auto"
             >
               <Compass className="h-4 w-4" aria-hidden="true" />
-              <span>Masuk ke Dunia Eksplorasi 3D</span>
+              <span>Masuk ke Peta 3D Nusantara</span>
+            </Link>
+            <Link
+              href="/keputusan"
+              className="island-btn inline-flex w-full items-center justify-center gap-2 bg-[#FFCF56] px-6 py-3.5 text-sm font-extrabold text-[#285943] hover:bg-[#ffd978] sm:w-auto"
+            >
+              <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Buka Rapor Keputusan</span>
+            </Link>
+            <Link
+              href="/metodologi"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold text-[#527C63] hover:text-[#285943]"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              <span>Data &amp; Metodologi →</span>
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* 3 Langkah */}
-      <section aria-labelledby="cara-pakai-heading" className="space-y-3 pb-4">
-        <h2 id="cara-pakai-heading" className="text-lg font-extrabold text-[#285943]">
-          Tiga Langkah Cara Pakai
-        </h2>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          {LANGKAH.map((item) => (
-            <div key={item.nomor} className="island-card flex items-start gap-3 p-5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#42B883] bg-[#DDF2D7] font-mono text-xs font-extrabold text-[#285943]">
-                {item.nomor}
-              </span>
-              <div>
-                <h3 className="text-sm font-extrabold text-[#285943]">{item.judul}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#527C63]">{item.deskripsi}</p>
-              </div>
-            </div>
-          ))}
         </div>
       </section>
     </div>

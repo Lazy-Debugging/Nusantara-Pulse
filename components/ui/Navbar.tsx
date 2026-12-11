@@ -13,14 +13,14 @@ const MENU_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const isStagePage = pathname === '/peta';
+  const isFloatingDesktop = pathname === '/peta' || pathname === '/';
 
   return (
     <>
       {/* Desktop: kapsul navigasi mengambang di tengah atas */}
       <header
         className={
-          isStagePage
+          isFloatingDesktop
             ? 'pointer-events-none fixed inset-x-0 top-0 z-30 hidden px-3 pt-3 md:block'
             : 'sticky top-0 z-30 hidden px-3 pt-3 md:block sm:px-6'
         }

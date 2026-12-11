@@ -3,6 +3,7 @@ import { Nunito_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/ui/Navbar';
 import { Footer } from '@/components/ui/Footer';
+import { SceneMain, SharedSceneHost } from '@/components/scene/SharedSceneHost';
 
 const nunitoSans = Nunito_Sans({
   subsets: ['latin'],
@@ -39,9 +40,11 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${nunitoSans.variable} ${plusJakarta.variable}`}>
       <body className="flex min-h-screen flex-col bg-[#F7FBEA] text-[#285943] antialiased">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <SharedSceneHost>
+          <Navbar />
+          <SceneMain>{children}</SceneMain>
+          <Footer />
+        </SharedSceneHost>
       </body>
     </html>
   );

@@ -1,16 +1,12 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
-  Component,
-  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import {
   Bot,
@@ -50,12 +46,12 @@ import {
   SimulatorPanel,
   type SavedScenarioItem,
 } from '@/components/ui/SimulatorPanel';
-import { useIndonesiaGeo } from '@/components/scene/geo/useIndonesiaGeo';
 import type { ProvinceGeoModel } from '@/components/scene/geo/indonesiaGeo';
 import {
   hitungTinggiProvinsi,
   type CameraMode,
 } from '@/components/scene/NusantaraMapCanvas';
+import { useSharedScene } from '@/components/scene/SharedSceneHost';
 import type {
   DecisionPin3D,
   SimulationVisual3D,
@@ -67,62 +63,6 @@ import {
   jalankanSimulasiIlustratif,
   TANGGAL_HISTORIS_CONTOH,
 } from '@/components/scene/data/timeMachineHelper';
-
-const NusantaraMapCanvas = dynamic(
-  () => import('@/components/scene/NusantaraMapCanvas'),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full items-center justify-center bg-[#EAF6FD]" />
-    ),
-  },
-);
-
-interface ErrorBoundaryState {
-  hasError: boolean;
-}
-
-class CanvasErrorBoundary extends Component<
-  { children: ReactNode; fallback: ReactNode },
-  ErrorBoundaryState
-> {
-  override state: ErrorBoundaryState = { hasError: false };
-
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true };
-  }
-
-  override render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
-    }
-    return this.props.children;
-  }
-}
-
-let cachedWebglSupport: boolean | null = null;
-
-function subscribeKosong() {
-  return () => {};
-}
-
-function getWebglSnapshot(): boolean {
-  if (cachedWebglSupport !== null) return cachedWebglSupport;
-  try {
-    const canvas = document.createElement('canvas');
-    cachedWebglSupport = Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext('webgl2') || canvas.getContext('webgl')),
-    );
-  } catch {
-    cachedWebglSupport = false;
-  }
-  return cachedWebglSupport;
-}
-
-function getWebglServerSnapshot(): boolean {
-  return true;
-}
 
 const LEGENDA_RISIKO: { risiko: Risiko; warna: string }[] = [
   { risiko: 'siaga', warna: '#FF8A65' },
@@ -194,13 +134,24 @@ export function MapStage() {
   const [timeMachineOpen, setTimeMachineOpen] = useState<boolean>(false);
   const [legendOpen, setLegendOpen] = useState<boolean>(false);
 
+  const {
+    geoModels,
+    geoLoading,
+    geoError,
+    webglTersedia,
+    canvasFailed,
+    sceneReady,
+    touchMoveRef,
+    setPetaSceneState,
+  } = useSharedScene();
+
   const [nearProvinceId, setNearProvinceId] = useState<string | null>(null);
   const [walkTarget, setWalkTarget] = useState<[number, number] | null>(null);
   const [flyTarget, setFlyTarget] = useState<[number, number] | null>(null);
   const [resetSignal, setResetSignal] = useState<number>(0);
   const [drawCalls, setDrawCalls] = useState<number | null>(null);
-  const [sceneReady, setSceneReady] = useState<boolean>(false);
-  const [introAktif, setIntroAktif] = useState<boolean>(true);
+  // Jika kanvas 3D bersama sudah siap (masuk dari Beranda), langsung tukik mulus ke karakter tanpa tirai awan
+  const [introAktif, setIntroAktif] = useState<boolean>(() => !sceneReady);
   const [aiState, setAiState] = useState<AiSummaryState | null>(null);
   const deepLinkAppliedRef = useRef<boolean>(false);
 
@@ -217,15 +168,6 @@ export function MapStage() {
     elastisitas: { rendah: -0.3, tengah: -0.5, tinggi: -0.7 },
     tarifPerTonKm: 1800,
   });
-
-  const touchMoveRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
-  const { models: geoModels, loading: geoLoading, error: geoError } = useIndonesiaGeo();
-
-  const webglTersedia = useSyncExternalStore(
-    subscribeKosong,
-    getWebglSnapshot,
-    getWebglServerSnapshot,
-  );
 
   const tanggalAktif =
     TANGGAL_HISTORIS_CONTOH[tanggalIdx] ??
@@ -435,10 +377,6 @@ export function MapStage() {
     setWalkTarget(null);
   }, []);
 
-  const handleSceneReady = useCallback(() => {
-    setSceneReady(true);
-  }, []);
-
   const handleResetKamera = () => {
     setFlyTarget(null);
     setResetSignal((n) => n + 1);
@@ -509,55 +447,102 @@ export function MapStage() {
     touchMoveRef.current = { x, z };
   };
 
-  if (modeTampilan === '2d' || !webglTersedia) {
+  // Sinkronkan state interaktif /peta ke kanvas 3D persisten di SharedSceneHost
+  useEffect(() => {
+    setPetaSceneState({
+      data: dataRingkasan,
+      selectedId: panelTerbuka ? (provinsiTerpilih?.provinsiId ?? null) : null,
+      nearProvinceId,
+      resetSignal,
+      cameraMode,
+      flyTarget,
+      walkTarget,
+      simulationVisual,
+      decisionPins,
+      hideCanvasFor2D: modeTampilan === '2d',
+      onSelect: handlePilihProvinsi,
+      onNearProvinceChange: setNearProvinceId,
+      onReachTarget: handleReachTarget,
+      onIslandClickWalk: handleWalkToProvince,
+      onRenderStats: setDrawCalls,
+    });
+  }, [
+    setPetaSceneState,
+    dataRingkasan,
+    panelTerbuka,
+    provinsiTerpilih?.provinsiId,
+    nearProvinceId,
+    resetSignal,
+    cameraMode,
+    flyTarget,
+    walkTarget,
+    simulationVisual,
+    decisionPins,
+    modeTampilan,
+    handlePilihProvinsi,
+    handleReachTarget,
+    handleWalkToProvince,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      setPetaSceneState(null);
+    };
+  }, [setPetaSceneState]);
+
+  if (modeTampilan === '2d' || !webglTersedia || canvasFailed) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4 px-3 pb-24 pt-4 sm:px-6 md:pb-10 md:pt-20">
-        <div className="island-card flex flex-wrap items-center justify-between gap-3 p-4">
-          <CommodityDropdown
-            value={komoditas}
-            onChange={handleChangeKomoditas}
-            siagaCount={jumlahSiaga}
-            showContohBadge
-          />
+      <div className="pointer-events-auto relative min-h-[100dvh] bg-[#F7FBEA]">
+        <div className="mx-auto max-w-7xl space-y-4 px-3 pb-24 pt-4 sm:px-6 md:pb-10 md:pt-20">
+          <div className="island-card flex flex-wrap items-center justify-between gap-3 p-4">
+            <CommodityDropdown
+              value={komoditas}
+              onChange={handleChangeKomoditas}
+              siagaCount={jumlahSiaga}
+              showContohBadge
+            />
 
-          {webglTersedia && (
-            <button
-              type="button"
-              onClick={() => setModeTampilan('3d')}
-              className="island-btn inline-flex items-center gap-1.5 bg-[#42B883] px-4 py-1.5 text-xs font-extrabold text-white"
-            >
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Kembali ke Peta 3D</span>
-            </button>
-          )}
-        </div>
-
-        {!webglTersedia && (
-          <div className="island-card border-[#FFCF56] bg-[#FFF2C7] p-3 text-xs font-semibold text-[#7A5600]">
-            WebGL tidak terdeteksi pada perangkat ini. Menampilkan tabel 2D untuk{' '}
-            {dataRingkasan.length} provinsi sebagai alternatif aksesibel.
+            {webglTersedia && !canvasFailed && (
+              <button
+                type="button"
+                onClick={() => setModeTampilan('3d')}
+                className="island-btn inline-flex items-center gap-1.5 bg-[#42B883] px-4 py-1.5 text-xs font-extrabold text-white"
+              >
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Kembali ke Peta 3D</span>
+              </button>
+            )}
           </div>
-        )}
 
-        <ProvinceTable2D
-          data={dataRingkasan}
-          selectedId={provinsiTerpilih?.provinsiId ?? null}
-          onSelect={(id) => {
-            handlePilihProvinsi(id);
-            setModeTampilan('3d');
-          }}
-        />
+          {(!webglTersedia || canvasFailed) && (
+            <div className="island-card border-[#FFCF56] bg-[#FFF2C7] p-3 text-xs font-semibold text-[#7A5600]">
+              Kanvas WebGL 3D tidak tersedia pada perangkat ini. Menampilkan daftar 2D untuk{' '}
+              {dataRingkasan.length} provinsi sebagai alternatif aksesibel.
+            </div>
+          )}
+
+          <ProvinceTable2D
+            data={dataRingkasan}
+            selectedId={provinsiTerpilih?.provinsiId ?? null}
+            onSelect={(id) => {
+              handlePilihProvinsi(id);
+              if (webglTersedia && !canvasFailed) {
+                setModeTampilan('3d');
+              }
+            }}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-[100dvh] min-h-[520px] w-full overflow-hidden bg-[#65B9E8]">
-      {/* Transisi awan GPU-composited menuju model karakter */}
+    <div className="pointer-events-none relative h-[100dvh] min-h-[520px] w-full overflow-hidden">
+      {/* Tirai awan hanya aktif saat memuat langsung /peta; dari Beranda langsung menukik mulus ke karakter */}
       <CloudTransition visible={introAktif} onSkip={() => setIntroAktif(false)} />
 
-      {geoError ? (
-        <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#FFE5DC] p-6 text-center">
+      {geoError && (
+        <div className="pointer-events-auto flex h-full flex-col items-center justify-center gap-3 bg-[#FFE5DC] p-6 text-center">
           <p className="text-sm font-bold text-[#9F3518]">{geoError}</p>
           <button
             type="button"
@@ -567,45 +552,6 @@ export function MapStage() {
             Buka Tabel 2D
           </button>
         </div>
-      ) : geoLoading || !geoModels ? (
-        <div className="h-full w-full bg-[#EAF6FD]" />
-      ) : (
-        <CanvasErrorBoundary
-          fallback={
-            <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#E1F3FF] p-6 text-center">
-              <p className="text-sm font-bold text-[#285943]">
-                Kanvas 3D tidak dapat dimuat di peramban ini. Gunakan tabel 2D sebagai alternatif.
-              </p>
-              <button
-                type="button"
-                onClick={() => setModeTampilan('2d')}
-                className="island-btn bg-[#42B883] px-4 py-2 text-xs font-extrabold text-white"
-              >
-                Buka Tabel 2D
-              </button>
-            </div>
-          }
-        >
-          <NusantaraMapCanvas
-            geoModels={geoModels}
-            data={dataRingkasan}
-            selectedId={panelTerbuka ? (provinsiTerpilih?.provinsiId ?? null) : null}
-            nearProvinceId={nearProvinceId}
-            onSelect={handlePilihProvinsi}
-            onNearProvinceChange={setNearProvinceId}
-            resetSignal={resetSignal}
-            cameraMode={cameraMode}
-            flyTarget={flyTarget}
-            walkTarget={walkTarget}
-            onReachTarget={handleReachTarget}
-            onIslandClickWalk={handleWalkToProvince}
-            touchMoveRef={touchMoveRef}
-            onRenderStats={setDrawCalls}
-            onSceneReady={handleSceneReady}
-            simulationVisual={simulationVisual}
-            decisionPins={decisionPins}
-          />
-        </CanvasErrorBoundary>
       )}
 
       {/* HUD Atas: 1 baris responsif (kiri komoditas + kanan dock ikon, tidak saling menumpuk di HP 360px) */}
@@ -780,7 +726,7 @@ export function MapStage() {
 
       {/* HUD Detail & Simulator — Bottom Sheet penuh di HP (tepat di atas navbar bawah), panel kanan di desktop */}
       {panelTerbuka && provinsiTerpilih && (
-        <aside className="island-panel fixed inset-x-2.5 bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-30 max-h-[68dvh] overflow-y-auto p-4 md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:z-20 md:max-h-[calc(100vh-8.5rem)] md:w-92 xl:top-16 xl:max-h-[calc(100vh-5.5rem)]">
+        <aside className="island-panel pointer-events-auto fixed inset-x-2.5 bottom-[calc(4.15rem+env(safe-area-inset-bottom))] z-30 max-h-[68dvh] overflow-y-auto p-4 md:inset-x-auto md:bottom-auto md:right-4 md:top-28 md:z-20 md:max-h-[calc(100vh-8.5rem)] md:w-92 xl:top-16 xl:max-h-[calc(100vh-5.5rem)]">
           {/* Pegangan visual bottom sheet di HP */}
           <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[#CFE6C2] md:hidden" aria-hidden="true" />
           <div className="space-y-3">

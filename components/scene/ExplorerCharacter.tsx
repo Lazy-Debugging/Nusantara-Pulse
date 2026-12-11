@@ -31,6 +31,7 @@ interface ExplorerCharacterProps {
   onNearProvinceChange: (provinsiId: string | null) => void;
   onInspectProvince: (provinsiId: string) => void;
   onIntroComplete?: () => void;
+  sharedLookAtRef?: React.MutableRefObject<THREE.Vector3>;
 }
 
 const BATAS_MIN_X = -10.5;
@@ -283,6 +284,7 @@ export function ExplorerCharacter({
   onNearProvinceChange,
   onInspectProvince,
   onIntroComplete,
+  sharedLookAtRef,
 }: ExplorerCharacterProps) {
   const { gl } = useThree();
   const rootRef = useRef<THREE.Group | null>(null);
@@ -303,6 +305,9 @@ export function ExplorerCharacter({
   const initializedRef = useRef<boolean>(false);
   const introProgressRef = useRef<number>(0);
   const introDoneNotifiedRef = useRef<boolean>(false);
+  const diveCapturedRef = useRef<boolean>(false);
+  const diveStartCamRef = useRef<THREE.Vector3>(new THREE.Vector3(...INTRO_START_CAM));
+  const diveStartLookRef = useRef<THREE.Vector3>(new THREE.Vector3(...INTRO_START_LOOK));
   const rotYRef = useRef<number>(Math.PI);
   const walkPhaseRef = useRef<number>(0);
   const wavePhaseRef = useRef<number>(0);
@@ -326,8 +331,18 @@ export function ExplorerCharacter({
   }, [provinces.length, startCoord]);
 
   useEffect(() => {
+    if (active) {
+      // Setiap masuk ke mode 3rd-POV (misalnya dari Beranda), mulai tukikan kamera dari posisi saat ini
+      introProgressRef.current = 0;
+      introDoneNotifiedRef.current = false;
+      diveCapturedRef.current = false;
+      return;
+    }
+    keysRef.current.clear();
+  }, [active]);
+
+  useEffect(() => {
     if (!active) {
-      keysRef.current.clear();
       return;
     }
 
@@ -520,22 +535,36 @@ export function ExplorerCharacter({
 
     const cam = state.camera;
     if (introProgressRef.current < 1) {
+      if (!diveCapturedRef.current) {
+        diveCapturedRef.current = true;
+        diveStartCamRef.current.copy(cam.position);
+        if (sharedLookAtRef) {
+          diveStartLookRef.current.copy(sharedLookAtRef.current);
+        } else {
+          diveStartLookRef.current.set(...INTRO_START_LOOK);
+        }
+      }
+
       if (reducedMotionRef.current || manualInput) {
         introProgressRef.current = 1;
       } else {
-        introProgressRef.current = Math.min(1, introProgressRef.current + delta / 1.15);
+        introProgressRef.current = Math.min(1, introProgressRef.current + delta / 1.05);
       }
-      const t = 1 - Math.pow(1 - introProgressRef.current, 3);
+
+      // Kurva easeInOutCubic agar tukikan dari panorama Beranda ke bahu karakter terasa mulus
+      const u = introProgressRef.current;
+      const t = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+
       cam.position.set(
-        THREE.MathUtils.lerp(INTRO_START_CAM[0], desiredCamX, t),
-        THREE.MathUtils.lerp(INTRO_START_CAM[1], desiredCamY, t),
-        THREE.MathUtils.lerp(INTRO_START_CAM[2], desiredCamZ, t),
+        THREE.MathUtils.lerp(diveStartCamRef.current.x, desiredCamX, t),
+        THREE.MathUtils.lerp(diveStartCamRef.current.y, desiredCamY, t),
+        THREE.MathUtils.lerp(diveStartCamRef.current.z, desiredCamZ, t),
       );
-      cam.lookAt(
-        THREE.MathUtils.lerp(INTRO_START_LOOK[0], posRef.current.x, t),
-        THREE.MathUtils.lerp(INTRO_START_LOOK[1], posRef.current.y + 0.45, t),
-        THREE.MathUtils.lerp(INTRO_START_LOOK[2], posRef.current.z, t),
-      );
+      const lookX = THREE.MathUtils.lerp(diveStartLookRef.current.x, posRef.current.x, t);
+      const lookY = THREE.MathUtils.lerp(diveStartLookRef.current.y, posRef.current.y + 0.45, t);
+      const lookZ = THREE.MathUtils.lerp(diveStartLookRef.current.z, posRef.current.z, t);
+      cam.lookAt(lookX, lookY, lookZ);
+      sharedLookAtRef?.current.set(lookX, lookY, lookZ);
 
       if (introProgressRef.current >= 1 && !introDoneNotifiedRef.current) {
         introDoneNotifiedRef.current = true;
@@ -549,6 +578,7 @@ export function ExplorerCharacter({
         THREE.MathUtils.lerp(cam.position.z, desiredCamZ, smooth),
       );
       cam.lookAt(posRef.current.x, posRef.current.y + 0.45, posRef.current.z);
+      sharedLookAtRef?.current.set(posRef.current.x, posRef.current.y + 0.45, posRef.current.z);
     }
 
     let nearId: string | null = standingProvince?.provinsiId ?? null;
