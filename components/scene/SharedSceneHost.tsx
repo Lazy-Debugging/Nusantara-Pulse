@@ -124,9 +124,9 @@ function getCompactViewportServerSnapshot(): boolean {
 
 function hitungTinggiRingkasan(ringkasan: RingkasanProvinsi | undefined): number {
   if (!ringkasan || ringkasan.risiko === 'tanpa_data' || ringkasan.selisihMedian30h === null) {
-    return 0.16;
+    return 0.15;
   }
-  return Math.max(0.22, Math.min(1.25, 0.26 + Math.max(0, ringkasan.selisihMedian30h) * 0.048));
+  return Math.max(0.2, Math.min(0.78, 0.22 + Math.max(0, ringkasan.selisihMedian30h) * 0.028));
 }
 
 function gabungRingkasan38(

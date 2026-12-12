@@ -312,6 +312,14 @@ export function ExplorerCharacter({
   const walkPhaseRef = useRef<number>(0);
   const wavePhaseRef = useRef<number>(0);
   const followDistRef = useRef<number>(3.8);
+  const camYawRef = useRef<number>(0);
+  const camPitchRef = useRef<number>(0.62);
+  const draggingCamRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    lastX: number;
+    lastY: number;
+  }>({ active: false, pointerId: null, lastX: 0, lastY: 0 });
   const lastNearIdRef = useRef<string | null>(null);
   const [inBoat, setInBoat] = useState<boolean>(false);
   const inBoatRef = useRef<boolean>(false);
@@ -363,6 +371,8 @@ export function ExplorerCharacter({
         key === 'a' ||
         key === 's' ||
         key === 'd' ||
+        key === 'q' ||
+        key === 'r' ||
         key === 'arrowup' ||
         key === 'arrowdown' ||
         key === 'arrowleft' ||
@@ -370,6 +380,11 @@ export function ExplorerCharacter({
         key === 'shift'
       ) {
         keysRef.current.add(key);
+      }
+
+      if (key === 'c') {
+        camYawRef.current = 0;
+        camPitchRef.current = 0.62;
       }
 
       if ((key === 'e' || key === 'enter') && lastNearIdRef.current) {
@@ -390,15 +405,60 @@ export function ExplorerCharacter({
       );
     };
 
+    const handlePointerDown = (e: PointerEvent) => {
+      if (!active) return;
+      // Izinkan drag kiri atau kanan di kanvas untuk memutar sudut kamera 3rd-POV
+      if (e.button !== 0 && e.button !== 2) return;
+      draggingCamRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        lastX: e.clientX,
+        lastY: e.clientY,
+      };
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const drag = draggingCamRef.current;
+      if (!drag.active || drag.pointerId !== e.pointerId) return;
+      const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      if (Math.abs(dx) + Math.abs(dy) < 0.5) return;
+      camYawRef.current -= dx * 0.0065;
+      camPitchRef.current = THREE.MathUtils.clamp(camPitchRef.current + dy * 0.005, 0.38, 1.2);
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (draggingCamRef.current.pointerId === e.pointerId) {
+        draggingCamRef.current.active = false;
+        draggingCamRef.current.pointerId = null;
+      }
+    };
+
+    const handleContextMenu = (e: MouseEvent) => {
+      if (active) e.preventDefault();
+    };
+
     const domElem = gl.domElement;
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     domElem.addEventListener('wheel', handleWheel, { passive: true });
+    domElem.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    domElem.addEventListener('contextmenu', handleContextMenu);
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       domElem.removeEventListener('wheel', handleWheel);
+      domElem.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      domElem.removeEventListener('contextmenu', handleContextMenu);
     };
   }, [active, gl, onInspectProvince]);
 
@@ -406,16 +466,26 @@ export function ExplorerCharacter({
     if (!active || !rootRef.current) return;
     const delta = Math.min(rawDelta, 0.05);
 
-    let moveX = touchMoveRef.current.x;
-    let moveZ = touchMoveRef.current.z;
+    let inputX = touchMoveRef.current.x;
+    let inputZ = touchMoveRef.current.z;
     const keys = keysRef.current;
 
-    if (keys.has('a') || keys.has('arrowleft')) moveX -= 1;
-    if (keys.has('d') || keys.has('arrowright')) moveX += 1;
-    if (keys.has('w') || keys.has('arrowup')) moveZ -= 1;
-    if (keys.has('s') || keys.has('arrowdown')) moveZ += 1;
+    if (keys.has('q')) camYawRef.current += delta * 1.75;
+    if (keys.has('r')) camYawRef.current -= delta * 1.75;
 
-    const manualInput = moveX !== 0 || moveZ !== 0;
+    if (keys.has('a') || keys.has('arrowleft')) inputX -= 1;
+    if (keys.has('d') || keys.has('arrowright')) inputX += 1;
+    if (keys.has('w') || keys.has('arrowup')) inputZ -= 1;
+    if (keys.has('s') || keys.has('arrowdown')) inputZ += 1;
+
+    const manualInput = inputX !== 0 || inputZ !== 0;
+
+    // Arah gerak manual mengikuti sudut pandang kamera 3rd-POV (seperti Roblox / Animal Crossing)
+    const yaw = camYawRef.current;
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    let moveX = inputX * cosY + inputZ * sinY;
+    let moveZ = -inputX * sinY + inputZ * cosY;
 
     if (!manualInput && walkTarget) {
       const dx = walkTarget[0] - posRef.current.x;
@@ -529,9 +599,11 @@ export function ExplorerCharacter({
     rootRef.current.rotation.y = rotYRef.current;
 
     const dist = followDistRef.current;
-    const desiredCamX = posRef.current.x;
-    const desiredCamY = posRef.current.y + dist * 0.68;
-    const desiredCamZ = posRef.current.z + dist;
+    const pitch = camPitchRef.current;
+    const horizDist = Math.cos(pitch) * dist * 1.18;
+    const desiredCamX = posRef.current.x + Math.sin(yaw) * horizDist;
+    const desiredCamY = posRef.current.y + Math.sin(pitch) * dist * 1.18;
+    const desiredCamZ = posRef.current.z + Math.cos(yaw) * horizDist;
 
     const cam = state.camera;
     if (introProgressRef.current < 1) {

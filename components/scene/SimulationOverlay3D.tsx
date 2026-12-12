@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -226,22 +226,29 @@ function TargetMarketMarker({
 export function DecisionStatusMarkers3D({
   pins,
   onSelectProvince,
+  activeProvinceId = null,
   hideHtmlLabels = false,
 }: {
   pins: DecisionPin3D[];
   onSelectProvince: (provinsiId: string) => void;
+  activeProvinceId?: string | null;
   hideHtmlLabels?: boolean;
 }) {
+  const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
   if (pins.length === 0) return null;
 
   return (
     <group>
       {pins.map((pin) => {
         const belum = pin.statusTindakLanjut === 'belum_ditindaklanjuti';
+        const showLabel =
+          !hideHtmlLabels &&
+          (hoveredPinId === pin.provinsiId || activeProvinceId === pin.provinsiId);
+
         return (
           <group
             key={pin.provinsiId}
-            position={[pin.centroid[0] + 0.16, pin.topY + 0.18, pin.centroid[1] - 0.14]}
+            position={[pin.centroid[0] + 0.18, pin.topY + 0.16, pin.centroid[1] - 0.16]}
           >
             {/* Tiang pin status keputusan */}
             <mesh position={[0, 0.14, 0]}>
@@ -251,6 +258,15 @@ export function DecisionStatusMarkers3D({
             {/* Kepala penanda 3D */}
             <mesh
               position={[0, 0.34, 0]}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                document.body.style.cursor = 'pointer';
+                setHoveredPinId(pin.provinsiId);
+              }}
+              onPointerOut={() => {
+                document.body.style.cursor = 'auto';
+                setHoveredPinId((prev) => (prev === pin.provinsiId ? null : prev));
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelectProvince(pin.provinsiId);
@@ -260,24 +276,24 @@ export function DecisionStatusMarkers3D({
               <meshStandardMaterial
                 color={belum ? '#FF8A65' : '#42B883'}
                 emissive={belum ? '#FF8A65' : '#42B883'}
-                emissiveIntensity={0.42}
+                emissiveIntensity={showLabel ? 0.65 : 0.42}
                 roughness={0.35}
               />
             </mesh>
-            {!hideHtmlLabels && (
+            {showLabel && (
               <Html position={[0, 0.56, 0]} center>
                 <button
                   type="button"
                   onClick={() => onSelectProvince(pin.provinsiId)}
-                  className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[9px] font-extrabold shadow-sm transition-transform hover:scale-105 ${
+                  className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold shadow-sm transition-transform hover:scale-105 ${
                     belum
                       ? 'border-[#FF8A65] bg-[#FFE5DC] text-[#9F3518]'
                       : 'border-[#42B883] bg-[#DDF2D7] text-[#285943]'
                   }`}
                 >
                   {belum
-                    ? `Belum ditindaklanjuti · ${pin.umurHari}h (CONTOH)`
-                    : `Keputusan: ${pin.statusTindakLanjut} (CONTOH)`}
+                    ? `${pin.nama}: Belum ditindaklanjuti · ${pin.umurHari}h (CONTOH)`
+                    : `${pin.nama}: ${pin.statusTindakLanjut} (CONTOH)`}
                 </button>
               </Html>
             )}

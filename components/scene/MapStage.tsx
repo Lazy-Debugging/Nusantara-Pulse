@@ -18,6 +18,7 @@ import {
   Info,
   MapPin,
   RotateCcw,
+  Search,
   SlidersHorizontal,
   Table2,
   TrendingUp,
@@ -42,6 +43,7 @@ import { MapAudioButton } from '@/components/ui/MapAudioButton';
 import { CommodityDropdown } from '@/components/ui/CommodityDropdown';
 import { TimeMachineBar } from '@/components/ui/TimeMachineBar';
 import { MobileThumbstick } from '@/components/ui/MobileThumbstick';
+import { ProvinceSearchPopover } from '@/components/ui/ProvinceSearchPopover';
 import {
   SimulatorPanel,
   type SavedScenarioItem,
@@ -129,9 +131,10 @@ export function MapStage() {
   const [tanggalIdx, setTanggalIdx] = useState<number>(TANGGAL_HISTORIS_CONTOH.length - 1);
   const [tampilkanAktual, setTampilkanAktual] = useState<boolean>(false);
 
-  // Progressive disclosure: panel inspektor, Mesin Waktu, & legenda TERTUTUP saat baru masuk
+  // Progressive disclosure: panel inspektor, Mesin Waktu, pencarian, & legenda TERTUTUP saat baru masuk
   const [panelTerbuka, setPanelTerbuka] = useState<boolean>(false);
   const [timeMachineOpen, setTimeMachineOpen] = useState<boolean>(false);
+  const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [legendOpen, setLegendOpen] = useState<boolean>(false);
 
   const {
@@ -349,9 +352,28 @@ export function MapStage() {
       catatJelajahProvinsi(id);
       setPanelTerbuka(true);
       setLegendOpen(false);
+      setSearchOpen(false);
       const geo = geoModels?.find((g) => g.provinsiId === id);
       if (geo && cameraMode === 'orbit') {
         setFlyTarget(geo.centroid);
+      }
+    },
+    [catatJelajahProvinsi, geoModels, cameraMode],
+  );
+
+  const handleLompatProvinsi = useCallback(
+    (id: string) => {
+      catatJelajahProvinsi(id);
+      setPanelTerbuka(true);
+      setSearchOpen(false);
+      setLegendOpen(false);
+      setTimeMachineOpen(false);
+      const geo = geoModels?.find((g) => g.provinsiId === id);
+      if (!geo) return;
+      if (cameraMode === 'orbit') {
+        setFlyTarget(geo.centroid);
+      } else {
+        setWalkTarget(geo.centroid);
       }
     },
     [catatJelajahProvinsi, geoModels, cameraMode],
@@ -567,6 +589,24 @@ export function MapStage() {
 
         <div className="flex shrink-0 flex-col items-end gap-2">
           <div className="island-pill pointer-events-auto flex items-center gap-0.5 px-1 py-1 sm:px-1.5">
+            <button
+              type="button"
+              title="Cari 38 Provinsi"
+              aria-label="Cari dan lompat ke provinsi"
+              onClick={() => {
+                setSearchOpen((v) => !v);
+                setTimeMachineOpen(false);
+                setLegendOpen(false);
+              }}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
+                searchOpen
+                  ? 'bg-[#42B883] text-white'
+                  : 'text-[#285943] hover:bg-[#DDF2D7]'
+              }`}
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+
             <MapAudioButton embedded />
 
             <button
@@ -575,6 +615,7 @@ export function MapStage() {
               aria-label="Buka atau tutup Mesin Waktu"
               onClick={() => {
                 setTimeMachineOpen((v) => !v);
+                setSearchOpen(false);
                 setLegendOpen(false);
               }}
               className={`relative inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
@@ -653,6 +694,7 @@ export function MapStage() {
               aria-label="Buka atau tutup legenda risiko"
               onClick={() => {
                 setLegendOpen((v) => !v);
+                setSearchOpen(false);
                 setTimeMachineOpen(false);
               }}
               className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
@@ -664,6 +706,18 @@ export function MapStage() {
               <Info className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
+
+          {/* Popover Cari & Lompat ke 38 Provinsi (solusi akses cepat provinsi kecil seperti DKI Jakarta & DIY) */}
+          {searchOpen && (
+            <div className="fixed inset-x-3 top-14 z-30 flex justify-end sm:static sm:inset-auto">
+              <ProvinceSearchPopover
+                provinces={dataRingkasan}
+                selectedId={provinsiTerpilih?.provinsiId ?? null}
+                onSelectProvince={handleLompatProvinsi}
+                onClose={() => setSearchOpen(false)}
+              />
+            </div>
+          )}
 
           {/* Popover Mesin Waktu (responsif penuh lebar di HP) */}
           {timeMachineOpen && (
@@ -711,7 +765,8 @@ export function MapStage() {
                   ))}
                 </div>
                 <p className="border-t border-[#E7F3DF] pt-1.5 text-[10px] text-[#527C63]">
-                  HP: Geser joystick kiri bawah untuk jalan/berlayar · Ketuk pulau/tombol kuning untuk periksa.
+                  Seret peta atau tekan Q/R untuk putar kamera karakter (C reset sudut). Pakai ikon
+                  Cari untuk lompat cepat ke provinsi kecil seperti DKI Jakarta &amp; DIY.
                 </p>
                 {drawCalls !== null && (
                   <p className="font-mono text-[10px] font-bold text-[#285943]">

@@ -30,6 +30,7 @@ export interface ProvinceGeoModel {
   provinsiId: string;
   nama: string;
   centroid: [number, number]; // [worldX, worldZ]
+  totalArea: number;
   minX: number;
   maxX: number;
   minZ: number;
@@ -123,6 +124,7 @@ export function buildProvinceGeoModels(collection: GeoFeatureCollection): Provin
     const outerRingsWorld: Ring2D[] = [];
     const propPositions: [number, number][] = [];
 
+    let totalArea = 0;
     let bestArea = -1;
     let bestCentroid: [number, number] = [0, 0];
     let gMinX = Infinity;
@@ -138,6 +140,7 @@ export function buildProvinceGeoModels(collection: GeoFeatureCollection): Provin
 
       const area = Math.abs(ringSignedArea(outerPts));
       if (area < 1e-6) continue;
+      totalArea += area;
 
       const shape = new THREE.Shape();
       shape.moveTo(outerPts[0]![0], outerPts[0]![1]);
@@ -212,6 +215,7 @@ export function buildProvinceGeoModels(collection: GeoFeatureCollection): Provin
       provinsiId,
       nama,
       centroid: bestCentroid,
+      totalArea,
       minX: gMinX,
       maxX: gMaxX,
       minZ: gMinZ,

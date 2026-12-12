@@ -50,9 +50,10 @@ const OVERVIEW_TARGET = new THREE.Vector3(0, 0.1, 0.5);
 
 export function hitungTinggiProvinsi(ringkasan: RingkasanProvinsi | undefined): number {
   if (!ringkasan || ringkasan.risiko === 'tanpa_data' || ringkasan.selisihMedian30h === null) {
-    return 0.16;
+    return 0.15;
   }
-  return Math.max(0.22, Math.min(1.25, 0.26 + Math.max(0, ringkasan.selisihMedian30h) * 0.048));
+  // Tinggi ekstrusi proporsional (0.20..0.78) agar perbedaan risiko jelas tanpa menenggelamkan provinsi kecil seperti DKI Jakarta & DIY
+  return Math.max(0.2, Math.min(0.78, 0.22 + Math.max(0, ringkasan.selisihMedian30h) * 0.028));
 }
 
 interface ProvinceExtrudeMeshProps {
@@ -79,7 +80,7 @@ function ProvinceExtrudeMesh({
   onSelect,
 }: ProvinceExtrudeMeshProps) {
   const { invalidate } = useThree();
-  const meshRef = useRef<THREE.Mesh | null>(null);
+  const groupScaleRef = useRef<THREE.Group | null>(null);
   const matRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const currentScaleY = useRef<number>(tinggi);
   const targetColorObj = useMemo(() => new THREE.Color(), []);
@@ -91,9 +92,8 @@ function ProvinceExtrudeMesh({
     }
   }, []);
 
-  // Bangun geometri ekstrusi unit-height (depth = 1) SEKALI saja agar animasi tinggi Mesin Waktu
-  // berjalan mulus 60fps tanpa rebuild ExtrudeGeometry.
-  const geometry = useMemo(() => {
+  // Bangun geometri ekstrusi unit-height (depth = 1) + garis tepi tegas antar provinsi SEKALI saja
+  const { geometry, edgesGeometry } = useMemo(() => {
     const geom = new THREE.ExtrudeGeometry(geo.shapes, {
       depth: 1,
       bevelEnabled: false,
@@ -101,14 +101,16 @@ function ProvinceExtrudeMesh({
       steps: 1,
     });
     geom.rotateX(-Math.PI / 2);
-    return geom;
+    const edges = new THREE.EdgesGeometry(geom, 38);
+    return { geometry: geom, edgesGeometry: edges };
   }, [geo.shapes]);
 
   useEffect(() => {
     return () => {
       geometry.dispose();
+      edgesGeometry.dispose();
     };
-  }, [geometry]);
+  }, [geometry, edgesGeometry]);
 
   const warnaBase = WARNA_RISIKO[ringkasan.risiko];
   const colorHex =
@@ -123,17 +125,17 @@ function ProvinceExtrudeMesh({
   }, [tinggi, colorHex, invalidate]);
 
   useFrame((_, rawDelta) => {
-    if (!meshRef.current || !matRef.current) return;
+    if (!groupScaleRef.current || !matRef.current) return;
     const step = reducedMotionRef.current ? 1 : Math.min(1, Math.min(rawDelta, 0.05) * 9);
 
     let needsMore = false;
     if (Math.abs(currentScaleY.current - tinggi) > 0.002) {
       currentScaleY.current = THREE.MathUtils.lerp(currentScaleY.current, tinggi, step);
-      meshRef.current.scale.y = currentScaleY.current;
+      groupScaleRef.current.scale.y = currentScaleY.current;
       needsMore = true;
-    } else if (meshRef.current.scale.y !== tinggi) {
+    } else if (groupScaleRef.current.scale.y !== tinggi) {
       currentScaleY.current = tinggi;
-      meshRef.current.scale.y = tinggi;
+      groupScaleRef.current.scale.y = tinggi;
     }
 
     targetColorObj.set(colorHex);
@@ -169,28 +171,54 @@ function ProvinceExtrudeMesh({
     onSelect(geo.provinsiId, geo.centroid);
   };
 
+  const isMicroProvince = geo.totalArea < 0.45;
+
   return (
     <group>
-      <mesh
-        ref={meshRef}
-        geometry={geometry}
-        position={[0, 0.05, 0]}
-        scale={[1, tinggi, 1]}
-        castShadow
-        receiveShadow
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
-        onClick={handleClick}
-      >
-        <meshStandardMaterial
-          ref={matRef}
-          color={colorHex}
-          emissive={terpilih || hovered || terdekat ? '#FFCF56' : '#000000'}
-          emissiveIntensity={terpilih ? 0.25 : terdekat ? 0.2 : hovered ? 0.14 : 0}
-          roughness={0.68}
-          metalness={0.04}
-        />
-      </mesh>
+      <group ref={groupScaleRef} position={[0, 0.05, 0]} scale={[1, tinggi, 1]}>
+        <mesh
+          geometry={geometry}
+          castShadow
+          receiveShadow
+          onPointerOver={handlePointerOver}
+          onPointerOut={handlePointerOut}
+          onClick={handleClick}
+        >
+          <meshStandardMaterial
+            ref={matRef}
+            color={colorHex}
+            emissive={terpilih || hovered || terdekat ? '#FFCF56' : '#000000'}
+            emissiveIntensity={terpilih ? 0.25 : terdekat ? 0.2 : hovered ? 0.14 : 0}
+            roughness={0.68}
+            metalness={0.04}
+          />
+        </mesh>
+        {/* Garis batas tegas antar provinsi agar batas DKI Jakarta, DIY, Banten, dan Jabar selalu jelas */}
+        <lineSegments geometry={edgesGeometry}>
+          <lineBasicMaterial
+            color={terpilih || terdekat ? '#285943' : '#1E4635'}
+            transparent
+            opacity={terpilih || terdekat ? 0.72 : 0.34}
+          />
+        </lineSegments>
+      </group>
+
+      {/* Cincin sorot ringan khusus provinsi sangat kecil (mis. DKI Jakarta & DIY) agar mudah terlihat */}
+      {isMicroProvince && !previewOnly && (
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[geo.centroid[0], 0.07 + tinggi, geo.centroid[1]]}
+          onClick={handleClick}
+        >
+          <ringGeometry args={[0.14, 0.2, 20]} />
+          <meshBasicMaterial
+            color={terpilih || terdekat ? '#FFCF56' : '#FFFFFF'}
+            transparent
+            opacity={terpilih || terdekat ? 0.95 : 0.78}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
 
       {!previewOnly && hovered && (
         <Html
@@ -529,21 +557,30 @@ export default function NusantaraMapCanvas({
       const yTop = 0.05 + h + 0.02;
 
       const anchor = geo.propPositions[0] ?? geo.centroid;
-      trees.push({ x: anchor[0] - 0.24, y: yTop, z: anchor[1] + 0.14, scale: 1.02 });
-      if (geo.propPositions[1]) {
-        trees.push({
-          x: geo.propPositions[1][0] + 0.18,
-          y: yTop,
-          z: geo.propPositions[1][1] - 0.14,
-          scale: 0.92,
-        });
-      }
+      // Bebaskan provinsi berluas kecil (DKI Jakarta, DIY, Bali, Kep. Riau, Bangka Belitung, Gorontalo) dari pohon & gudang besar agar daratannya 100% terlihat
+      const cukupLuasUntukProp = geo.totalArea >= 0.85;
+      if (cukupLuasUntukProp) {
+        trees.push({ x: anchor[0] - 0.24, y: yTop, z: anchor[1] + 0.14, scale: 0.96 });
+        if (geo.propPositions[1]) {
+          trees.push({
+            x: geo.propPositions[1][0] + 0.18,
+            y: yTop,
+            z: geo.propPositions[1][1] - 0.14,
+            scale: 0.88,
+          });
+        }
 
-      if (ring && ring.risiko !== 'tanpa_data') {
-        warehouses.push({ x: anchor[0] + 0.24, y: yTop, z: anchor[1] - 0.1, scale: 1.05 });
+        if (ring && ring.risiko !== 'tanpa_data') {
+          warehouses.push({ x: anchor[0] + 0.24, y: yTop, z: anchor[1] - 0.1, scale: 0.98 });
+        }
       }
       if (ring?.risiko === 'siaga') {
-        lighthouses.push({ x: geo.centroid[0], y: yTop, z: geo.centroid[1], scale: 1.2 });
+        lighthouses.push({
+          x: geo.centroid[0],
+          y: yTop,
+          z: geo.centroid[1],
+          scale: cukupLuasUntukProp ? 1.05 : 0.72,
+        });
       }
     }
 
@@ -640,11 +677,12 @@ export default function NusantaraMapCanvas({
         <SimulationOverlay3D visual={simulationVisual} hideHtmlLabels={previewOnly} />
       )}
 
-      {/* Penanda Status Keputusan (Belum ditindaklanjuti / Ditinjau) pada Provinsi Siaga */}
+      {/* Penanda Status Keputusan (Belum ditindaklanjuti / Ditinjau) pada Provinsi Siaga — kapsul teks hanya muncul saat hover/aktif agar tidak menumpuk */}
       {!simulationVisual && decisionPins.length > 0 && (
         <DecisionStatusMarkers3D
           pins={decisionPins}
           onSelectProvince={onSelect}
+          activeProvinceId={hoveredId ?? nearProvinceId ?? selectedId}
           hideHtmlLabels={previewOnly}
         />
       )}
