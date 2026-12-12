@@ -157,13 +157,35 @@ export default function BerandaPage() {
 
                   <div className="mx-auto max-w-2xl space-y-5">
                     <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-[#285943] sm:text-5xl">
-                      Lihat gejolaknya,{' '}
-                      <span className="text-[#1F8A5B]">uji pilihannya,</span> tagih keputusannya.
+                      <motion.span
+                        className="block"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.32, delay: 0 }}
+                      >
+                        Pantau tren harganya,
+                      </motion.span>
+                      <motion.span
+                        className="block"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.32, delay: 0.12 }}
+                      >
+                        baca prediksinya,
+                      </motion.span>
+                      <motion.span
+                        className="block text-[#1F8A5B]"
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={prefersReducedMotion ? { duration: 0.01 } : { duration: 0.32, delay: 0.24 }}
+                      >
+                        ratain pasokannya.
+                      </motion.span>
                     </h1>
 
                     <p className="mx-auto max-w-lg text-sm font-semibold leading-relaxed text-[#285943]/85 sm:text-base">
-                      Panggung 3D kepulauan Indonesia untuk memantau tekanan harga pangan dan
-                      menguji opsi intervensi secara terbuka.
+                      Jelajahi data pangan 38 provinsi, uji opsi distribusi, dan kawal jejak
+                      keputusannya secara terbuka.
                     </p>
 
                     {/* 3 Angka KPI tanpa kotak/border, menyatu langsung di atas panggung */}
