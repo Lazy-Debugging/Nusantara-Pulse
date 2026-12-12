@@ -1,0 +1,79 @@
+{
+  "sumber": "Pusat Informasi Harga Pangan Strategis (PIHPS) Nasional, Bank Indonesia",
+  "urlSumber": "https://www.bi.go.id/hargapangan",
+  "jenisPasar": "Pasar Tradisional",
+  "tipeLaporan": "Laporan Harian (Hari Kerja Senin–Jumat)",
+  "tanggalUnduh": "2026-12-12",
+  "tanggalDataTerakhir": "2026-12-11",
+  "totalProvinsiGeoJson": 38,
+  "provinsiPihpsTersedia": 34,
+  "provinsiTanpaDataPihps": [
+    {
+      "provinsiId": "93",
+      "nama": "Papua Selatan",
+      "alasan": "Provinsi pemekaran belum dipisahkan dalam survei PIHPS Nasional"
+    },
+    {
+      "provinsiId": "94",
+      "nama": "Papua Tengah",
+      "alasan": "Provinsi pemekaran belum dipisahkan dalam survei PIHPS Nasional"
+    },
+    {
+      "provinsiId": "95",
+      "nama": "Papua Pegunungan",
+      "alasan": "Provinsi pemekaran belum dipisahkan dalam survei PIHPS Nasional"
+    },
+    {
+      "provinsiId": "96",
+      "nama": "Papua Barat Daya",
+      "alasan": "Provinsi pemekaran belum dipisahkan dalam survei PIHPS Nasional"
+    }
+  ],
+  "komoditas": [
+    {
+      "komoditas": "beras",
+      "varianPihps": "Beras (kg)",
+      "catId": "cat_1",
+      "berkasMentah": "data/raw/pihps-beras-2026-06-12_2026-12-11.xlsx",
+      "berkasSnapshot": "data/snapshot/harga-beras.json",
+      "tanggalMulai": "2026-06-12",
+      "tanggalAkhir": "2026-12-11",
+      "jumlahHariKerja": 131,
+      "provinsiTersedia": 34,
+      "provinsiTanpaData": 4,
+      "selKosong": 54,
+      "totalSelProvinsi": 4454,
+      "persenKosong": 1.21
+    },
+    {
+      "komoditas": "cabai_merah",
+      "varianPihps": "Cabai Merah (kg)",
+      "catId": "cat_7",
+      "berkasMentah": "data/raw/pihps-cabai-merah-2026-06-12_2026-12-11.xlsx",
+      "berkasSnapshot": "data/snapshot/harga-cabai-merah.json",
+      "tanggalMulai": "2026-06-12",
+      "tanggalAkhir": "2026-12-11",
+      "jumlahHariKerja": 131,
+      "provinsiTersedia": 34,
+      "provinsiTanpaData": 4,
+      "selKosong": 54,
+      "totalSelProvinsi": 4454,
+      "persenKosong": 1.21
+    },
+    {
+      "komoditas": "bawang_merah",
+      "varianPihps": "Bawang Merah (kg)",
+      "catId": "cat_5",
+      "berkasMentah": "data/raw/pihps-bawang-merah-2026-06-12_2026-12-11.xlsx",
+      "berkasSnapshot": "data/snapshot/harga-bawang-merah.json",
+      "tanggalMulai": "2026-06-12",
+      "tanggalAkhir": "2026-12-11",
+      "jumlahHariKerja": 131,
+      "provinsiTersedia": 34,
+      "provinsiTanpaData": 4,
+      "selKosong": 54,
+      "totalSelProvinsi": 4454,
+      "persenKosong": 1.21
+    }
+  ]
+}

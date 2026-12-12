@@ -1,0 +1,192 @@
+[
+  {
+    "provinsiId": "11",
+    "nama": "Aceh",
+    "pihpsNama": "Aceh"
+  },
+  {
+    "provinsiId": "12",
+    "nama": "Sumatera Utara",
+    "pihpsNama": "Sumatera Utara"
+  },
+  {
+    "provinsiId": "13",
+    "nama": "Sumatera Barat",
+    "pihpsNama": "Sumatera Barat"
+  },
+  {
+    "provinsiId": "14",
+    "nama": "Riau",
+    "pihpsNama": "Riau"
+  },
+  {
+    "provinsiId": "15",
+    "nama": "Jambi",
+    "pihpsNama": "Jambi"
+  },
+  {
+    "provinsiId": "16",
+    "nama": "Sumatera Selatan",
+    "pihpsNama": "Sumatera Selatan"
+  },
+  {
+    "provinsiId": "17",
+    "nama": "Bengkulu",
+    "pihpsNama": "Bengkulu"
+  },
+  {
+    "provinsiId": "18",
+    "nama": "Lampung",
+    "pihpsNama": "Lampung"
+  },
+  {
+    "provinsiId": "19",
+    "nama": "Kepulauan Bangka Belitung",
+    "pihpsNama": "Kepulauan Bangka Belitung"
+  },
+  {
+    "provinsiId": "21",
+    "nama": "Kepulauan Riau",
+    "pihpsNama": "Kepulauan Riau"
+  },
+  {
+    "provinsiId": "31",
+    "nama": "DKI Jakarta",
+    "pihpsNama": "DKI Jakarta"
+  },
+  {
+    "provinsiId": "32",
+    "nama": "Jawa Barat",
+    "pihpsNama": "Jawa Barat"
+  },
+  {
+    "provinsiId": "33",
+    "nama": "Jawa Tengah",
+    "pihpsNama": "Jawa Tengah"
+  },
+  {
+    "provinsiId": "34",
+    "nama": "Daerah Istimewa Yogyakarta",
+    "pihpsNama": "DI Yogyakarta"
+  },
+  {
+    "provinsiId": "35",
+    "nama": "Jawa Timur",
+    "pihpsNama": "Jawa Timur"
+  },
+  {
+    "provinsiId": "36",
+    "nama": "Banten",
+    "pihpsNama": "Banten"
+  },
+  {
+    "provinsiId": "51",
+    "nama": "Bali",
+    "pihpsNama": "Bali"
+  },
+  {
+    "provinsiId": "52",
+    "nama": "Nusa Tenggara Barat",
+    "pihpsNama": "Nusa Tenggara Barat"
+  },
+  {
+    "provinsiId": "53",
+    "nama": "Nusa Tenggara Timur",
+    "pihpsNama": "Nusa Tenggara Timur"
+  },
+  {
+    "provinsiId": "61",
+    "nama": "Kalimantan Barat",
+    "pihpsNama": "Kalimantan Barat"
+  },
+  {
+    "provinsiId": "62",
+    "nama": "Kalimantan Tengah",
+    "pihpsNama": "Kalimantan Tengah"
+  },
+  {
+    "provinsiId": "63",
+    "nama": "Kalimantan Selatan",
+    "pihpsNama": "Kalimantan Selatan"
+  },
+  {
+    "provinsiId": "64",
+    "nama": "Kalimantan Timur",
+    "pihpsNama": "Kalimantan Timur"
+  },
+  {
+    "provinsiId": "65",
+    "nama": "Kalimantan Utara",
+    "pihpsNama": "Kalimantan Utara"
+  },
+  {
+    "provinsiId": "71",
+    "nama": "Sulawesi Utara",
+    "pihpsNama": "Sulawesi Utara"
+  },
+  {
+    "provinsiId": "72",
+    "nama": "Sulawesi Tengah",
+    "pihpsNama": "Sulawesi Tengah"
+  },
+  {
+    "provinsiId": "73",
+    "nama": "Sulawesi Selatan",
+    "pihpsNama": "Sulawesi Selatan"
+  },
+  {
+    "provinsiId": "74",
+    "nama": "Sulawesi Tenggara",
+    "pihpsNama": "Sulawesi Tenggara"
+  },
+  {
+    "provinsiId": "75",
+    "nama": "Gorontalo",
+    "pihpsNama": "Gorontalo"
+  },
+  {
+    "provinsiId": "76",
+    "nama": "Sulawesi Barat",
+    "pihpsNama": "Sulawesi Barat"
+  },
+  {
+    "provinsiId": "81",
+    "nama": "Maluku",
+    "pihpsNama": "Maluku"
+  },
+  {
+    "provinsiId": "82",
+    "nama": "Maluku Utara",
+    "pihpsNama": "Maluku Utara"
+  },
+  {
+    "provinsiId": "91",
+    "nama": "Papua",
+    "pihpsNama": "Papua"
+  },
+  {
+    "provinsiId": "92",
+    "nama": "Papua Barat",
+    "pihpsNama": "Papua Barat"
+  },
+  {
+    "provinsiId": "93",
+    "nama": "Papua Selatan",
+    "pihpsNama": null
+  },
+  {
+    "provinsiId": "94",
+    "nama": "Papua Tengah",
+    "pihpsNama": null
+  },
+  {
+    "provinsiId": "95",
+    "nama": "Papua Pegunungan",
+    "pihpsNama": null
+  },
+  {
+    "provinsiId": "96",
+    "nama": "Papua Barat Daya",
+    "pihpsNama": null
+  }
+]
