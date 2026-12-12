@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Komoditas, TitikHarga } from '@/lib/types';
+import type { TitikHarga } from '@/lib/types';
+import { DAFTAR_KOMODITAS } from '@/lib/format';
 import {
   getDeret,
   getEvaluasiPrakiraan,
@@ -195,11 +196,11 @@ describe('Integrasi Snapshot PIHPS Nasional (38 Provinsi & Uji Bergulir)', () =>
     expect(provinsiDenganHarga.length).toBe(34);
   });
 
-  it('menghasilkan evaluasi rolling-origin MAPE valid untuk 3 komoditas x 2 horizon', () => {
+  it('menghasilkan evaluasi rolling-origin MAPE valid untuk seluruh 10 komoditas PIHPS x 2 horizon', () => {
     const semua = getSemuaEvaluasiPrakiraan();
-    const daftarKomoditas: Komoditas[] = ['beras', 'cabai_merah', 'bawang_merah'];
+    expect(DAFTAR_KOMODITAS).toHaveLength(10);
 
-    for (const kom of daftarKomoditas) {
+    for (const kom of DAFTAR_KOMODITAS) {
       for (const evalObj of [semua[kom].horizon7, semua[kom].horizon14]) {
         expect(evalObj.jumlahEvaluasi).toBeGreaterThan(500);
         expect(evalObj.mapeTerpilih).toBeGreaterThan(0);

@@ -37,8 +37,15 @@ export const KOORDINAT_PROVINSI: Record<string, [number, number]> = {
 // Asumsi konsumsi periode 14 hari per provinsi (ton) — berlabel ASUMSI hingga data resmi tersedia di B2
 const ASUMSI_KONSUMSI_TON: Record<Komoditas, number> = {
   beras: 4500,
-  cabai_merah: 240,
+  daging_ayam: 650,
+  daging_sapi: 280,
+  telur_ayam: 540,
   bawang_merah: 320,
+  bawang_putih: 260,
+  cabai_merah: 240,
+  cabai_rawit: 210,
+  minyak_goreng: 980,
+  gula_pasir: 720,
 };
 
 function hitungHaversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {

@@ -17,7 +17,7 @@ import type {
 export const STATUS_FIXTURE: StatusData = 'CONTOH';
 export const TANGGAL_FIXTURE = '2026-12-08';
 
-export const FIXTURE_RINGKASAN: Record<Komoditas, RingkasanProvinsi[]> = {
+export const FIXTURE_RINGKASAN: Partial<Record<Komoditas, RingkasanProvinsi[]>> = {
   beras: [
     {
       provinsiId: '12',

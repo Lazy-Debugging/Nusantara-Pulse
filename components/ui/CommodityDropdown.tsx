@@ -15,7 +15,14 @@ export interface CommodityOption {
 const DAFTAR_KOMODITAS: CommodityOption[] = [
   { kode: 'beras', label: LABEL_KOMODITAS.beras, kategori: 'Pangan Pokok' },
   { kode: 'cabai_merah', label: LABEL_KOMODITAS.cabai_merah, kategori: 'Hortikultura' },
+  { kode: 'cabai_rawit', label: LABEL_KOMODITAS.cabai_rawit, kategori: 'Hortikultura' },
   { kode: 'bawang_merah', label: LABEL_KOMODITAS.bawang_merah, kategori: 'Hortikultura' },
+  { kode: 'bawang_putih', label: LABEL_KOMODITAS.bawang_putih, kategori: 'Hortikultura' },
+  { kode: 'daging_ayam', label: LABEL_KOMODITAS.daging_ayam, kategori: 'Protein Hewani' },
+  { kode: 'daging_sapi', label: LABEL_KOMODITAS.daging_sapi, kategori: 'Protein Hewani' },
+  { kode: 'telur_ayam', label: LABEL_KOMODITAS.telur_ayam, kategori: 'Protein Hewani' },
+  { kode: 'minyak_goreng', label: LABEL_KOMODITAS.minyak_goreng, kategori: 'Minyak & Gula' },
+  { kode: 'gula_pasir', label: LABEL_KOMODITAS.gula_pasir, kategori: 'Minyak & Gula' },
 ];
 
 interface CommodityDropdownProps {

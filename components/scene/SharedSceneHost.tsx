@@ -261,30 +261,30 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
     const jatim = geoModels?.find((m) => m.provinsiId === '35');
     const sulsel = geoModels?.find((m) => m.provinsiId === '73');
 
-    const kx = kalbar?.centroid[0] ?? -2.2;
-    const kz = kalbar?.centroid[1] ?? -0.5;
-    const jx = jatim?.centroid[0] ?? -1.5;
-    const jz = jatim?.centroid[1] ?? 2.0;
-    const sx = sulsel?.centroid[0] ?? 0.6;
-    const sz = sulsel?.centroid[1] ?? 0.9;
+    const kx = kalbar?.centroid[0] ?? -4.4;
+    const kz = kalbar?.centroid[1] ?? -1.0;
+    const jx = jatim?.centroid[0] ?? -3.0;
+    const jz = jatim?.centroid[1] ?? 4.0;
+    const sx = sulsel?.centroid[0] ?? 1.2;
+    const sz = sulsel?.centroid[1] ?? 1.8;
 
     const midX = (kx + jx) / 2;
     const midZ = (kz + jz) / 2;
 
     if (isCompact) {
       return [
-        { position: [-2.6, 8.8, 11.4], target: [-2.6, 0.1, -0.6] },
-        { position: [kx, 4.6, kz + 5.6], target: [kx, 0.35, kz - 1.05] },
-        { position: [midX + 0.2, 5.4, midZ + 7.2], target: [midX, 0.35, midZ - 1.15] },
-        { position: [sx - 1.1, 6.2, sz + 7.8], target: [sx - 1.1, 0.25, sz - 1.15] },
+        { position: [-5.2, 17.6, 22.8], target: [-5.2, 0.1, -1.2] },
+        { position: [kx, 9.2, kz + 11.2], target: [kx, 0.45, kz - 2.1] },
+        { position: [midX + 0.4, 10.8, midZ + 14.4], target: [midX, 0.45, midZ - 2.3] },
+        { position: [sx - 2.2, 12.4, sz + 15.6], target: [sx - 2.2, 0.35, sz - 2.3] },
       ];
     }
 
     return [
-      { position: [0, 9.6, 12.8], target: [0, 0.1, 0.25] },
-      { position: [kx - 1.0, 4.2, kz + 5.2], target: [kx - 0.85, 0.45, kz - 0.1] },
-      { position: [midX - 1.4, 5.0, midZ + 6.4], target: [midX - 0.8, 0.4, midZ] },
-      { position: [-0.9, 7.4, 10.4], target: [-0.6, 0.2, 0.15] },
+      { position: [0, 19.2, 25.6], target: [0, 0.1, 0.5] },
+      { position: [kx - 2.0, 8.4, kz + 10.4], target: [kx - 1.7, 0.55, kz - 0.2] },
+      { position: [midX - 2.8, 10.0, midZ + 12.8], target: [midX - 1.6, 0.5, midZ] },
+      { position: [-1.8, 14.8, 20.8], target: [-1.2, 0.25, 0.3] },
     ];
   }, [geoModels, isCompact]);
 

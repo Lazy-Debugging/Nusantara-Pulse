@@ -191,8 +191,8 @@ export default function BerandaPage() {
                     {/* 3 Angka KPI tanpa kotak/border, menyatu langsung di atas panggung */}
                     <div className="mx-auto grid max-w-md grid-cols-3 gap-4 pt-1">
                       <div>
-                        <div className="text-2xl font-extrabold text-[#285943] sm:text-3xl">3</div>
-                        <div className="text-[11px] font-bold text-[#285943]/80">Komoditas</div>
+                        <div className="text-2xl font-extrabold text-[#285943] sm:text-3xl">10</div>
+                        <div className="text-[11px] font-bold text-[#285943]/80">Komoditas PIHPS</div>
                       </div>
                       <div>
                         <div className="text-2xl font-extrabold text-[#285943] sm:text-3xl">38</div>

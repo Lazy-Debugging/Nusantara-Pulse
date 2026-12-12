@@ -1,5 +1,15 @@
 export type StatusData = 'AKTUAL' | 'PREDIKSI' | 'SIMULASI' | 'ASUMSI' | 'CONTOH';
-export type Komoditas = 'beras' | 'cabai_merah' | 'bawang_merah';
+export type Komoditas =
+  | 'beras'
+  | 'daging_ayam'
+  | 'daging_sapi'
+  | 'telur_ayam'
+  | 'bawang_merah'
+  | 'bawang_putih'
+  | 'cabai_merah'
+  | 'cabai_rawit'
+  | 'minyak_goreng'
+  | 'gula_pasir';
 export type Risiko = 'normal' | 'waspada' | 'siaga' | 'tanpa_data';
 export type JenisTindakan = 'tanpa_tindakan' | 'gpm' | 'fdp' | 'sphp';
 

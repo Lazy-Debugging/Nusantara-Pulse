@@ -18,16 +18,21 @@ Dokumen ini mencatat sumber data resmi yang digunakan, tanggal unduh, serta bagi
 ## 3. Data Harga Pangan Historis (Tahap B1 — Terpasang)
 - **Sumber**: **Pusat Informasi Harga Pangan Strategis (PIHPS) Nasional, Bank Indonesia** (`https://www.bi.go.id/hargapangan/TabelHarga/PasarTradisionalKomoditas`).
 - **Atribusi & Ketentuan**: *Hak Cipta © 2022 PIHPS Nasional — Survei Harga Pangan Harian (Pasar Tradisional, 82 kota IHK, hari kerja Senin–Jumat)*.
-- **Tanggal unduh**: **12 Desember 2026** (via tombol Download resmi di portal PIHPS, tanpa menyunting berkas asli).
+- **Tanggal unduh**: **12 Desember 2026** (3 komoditas awal via tombol Download resmi `.xlsx`, 7 komoditas lainnya via skrip pengambilan sekali jalan `scripts/fetch-pihps-remaining.mjs` dengan jeda 2 detik antar permintaan sesuai PRD bagian 4, tanpa menyunting berkas asli).
 - **Rentang data**: **12 Juni 2026 s.d. 11 Desember 2026** (**131 hari kerja**).
-- **Berkas mentah (`data/raw/`, tidak diedit)**:
-  - `data/raw/pihps-beras-2026-06-12_2026-12-11.xlsx` — varian agregat **Beras (kg)** (`cat_1`)
-  - `data/raw/pihps-cabai-merah-2026-06-12_2026-12-11.xlsx` — varian agregat **Cabai Merah (kg)** (`cat_7`)
-  - `data/raw/pihps-bawang-merah-2026-06-12_2026-12-11.xlsx` — varian agregat **Bawang Merah (kg)** (`cat_5`)
+- **Seluruh 10 Komoditas Strategis PIHPS (`data/raw/`, tidak diedit)**:
+  1. `data/raw/pihps-beras-2026-06-12_2026-12-11.xlsx` — **Beras (kg)** (`cat_1`)
+  2. `data/raw/pihps-daging-ayam-2026-06-12_2026-12-11.json` — **Daging Ayam (kg)** (`cat_2`)
+  3. `data/raw/pihps-daging-sapi-2026-06-12_2026-12-11.json` — **Daging Sapi (kg)** (`cat_3`)
+  4. `data/raw/pihps-telur-ayam-2026-06-12_2026-12-11.json` — **Telur Ayam (kg)** (`cat_4`)
+  5. `data/raw/pihps-bawang-merah-2026-06-12_2026-12-11.xlsx` — **Bawang Merah (kg)** (`cat_5`)
+  6. `data/raw/pihps-bawang-putih-2026-06-12_2026-12-11.json` — **Bawang Putih (kg)** (`cat_6`)
+  7. `data/raw/pihps-cabai-merah-2026-06-12_2026-12-11.xlsx` — **Cabai Merah (kg)** (`cat_7`)
+  8. `data/raw/pihps-cabai-rawit-2026-06-12_2026-12-11.json` — **Cabai Rawit (kg)** (`cat_8`)
+  9. `data/raw/pihps-minyak-goreng-2026-06-12_2026-12-11.json` — **Minyak Goreng (kg)** (`cat_9`)
+  10. `data/raw/pihps-gula-pasir-2026-06-12_2026-12-11.json` — **Gula Pasir (kg)** (`cat_10`)
 - **Berkas bersih (`data/snapshot/`, dihasilkan oleh `node scripts/clean-pihps.mjs`)**:
-  - `data/snapshot/harga-beras.json`
-  - `data/snapshot/harga-cabai-merah.json`
-  - `data/snapshot/harga-bawang-merah.json`
+  - 10 berkas `data/snapshot/harga-*.json` (satu per komoditas PIHPS)
   - `data/snapshot/provinsi-map.json` (pemetaan 38 kode BPS ↔ nama PIHPS, termasuk normalisasi `DI Yogyakarta` → `34 Daerah Istimewa Yogyakarta`)
   - `data/snapshot/metadata.json`
 - **Cakupan & Data Tidak Tersedia (Jujur, Tidak Dikarang)**:

@@ -56,31 +56,86 @@ const SUMBER_KOMODITAS = [
     komoditas: 'beras',
     varianPihps: 'Beras (kg)',
     catId: 'cat_1',
+    format: 'xlsx',
     rawFile: 'pihps-beras-2026-06-12_2026-12-11.xlsx',
     outFile: 'harga-beras.json',
   },
   {
-    komoditas: 'cabai_merah',
-    varianPihps: 'Cabai Merah (kg)',
-    catId: 'cat_7',
-    rawFile: 'pihps-cabai-merah-2026-06-12_2026-12-11.xlsx',
-    outFile: 'harga-cabai-merah.json',
+    komoditas: 'daging_ayam',
+    varianPihps: 'Daging Ayam (kg)',
+    catId: 'cat_2',
+    format: 'json',
+    rawFile: 'pihps-daging-ayam-2026-06-12_2026-12-11.json',
+    outFile: 'harga-daging-ayam.json',
+  },
+  {
+    komoditas: 'daging_sapi',
+    varianPihps: 'Daging Sapi (kg)',
+    catId: 'cat_3',
+    format: 'json',
+    rawFile: 'pihps-daging-sapi-2026-06-12_2026-12-11.json',
+    outFile: 'harga-daging-sapi.json',
+  },
+  {
+    komoditas: 'telur_ayam',
+    varianPihps: 'Telur Ayam (kg)',
+    catId: 'cat_4',
+    format: 'json',
+    rawFile: 'pihps-telur-ayam-2026-06-12_2026-12-11.json',
+    outFile: 'harga-telur-ayam.json',
   },
   {
     komoditas: 'bawang_merah',
     varianPihps: 'Bawang Merah (kg)',
     catId: 'cat_5',
+    format: 'xlsx',
     rawFile: 'pihps-bawang-merah-2026-06-12_2026-12-11.xlsx',
     outFile: 'harga-bawang-merah.json',
   },
+  {
+    komoditas: 'bawang_putih',
+    varianPihps: 'Bawang Putih (kg)',
+    catId: 'cat_6',
+    format: 'json',
+    rawFile: 'pihps-bawang-putih-2026-06-12_2026-12-11.json',
+    outFile: 'harga-bawang-putih.json',
+  },
+  {
+    komoditas: 'cabai_merah',
+    varianPihps: 'Cabai Merah (kg)',
+    catId: 'cat_7',
+    format: 'xlsx',
+    rawFile: 'pihps-cabai-merah-2026-06-12_2026-12-11.xlsx',
+    outFile: 'harga-cabai-merah.json',
+  },
+  {
+    komoditas: 'cabai_rawit',
+    varianPihps: 'Cabai Rawit (kg)',
+    catId: 'cat_8',
+    format: 'json',
+    rawFile: 'pihps-cabai-rawit-2026-06-12_2026-12-11.json',
+    outFile: 'harga-cabai-rawit.json',
+  },
+  {
+    komoditas: 'minyak_goreng',
+    varianPihps: 'Minyak Goreng (kg)',
+    catId: 'cat_9',
+    format: 'json',
+    rawFile: 'pihps-minyak-goreng-2026-06-12_2026-12-11.json',
+    outFile: 'harga-minyak-goreng.json',
+  },
+  {
+    komoditas: 'gula_pasir',
+    varianPihps: 'Gula Pasir (kg)',
+    catId: 'cat_10',
+    format: 'json',
+    rawFile: 'pihps-gula-pasir-2026-06-12_2026-12-11.json',
+    outFile: 'harga-gula-pasir.json',
+  },
 ];
 
-/**
- * Membaca berkas teks di dalam arsip ZIP (.xlsx) menggunakan Central Directory + zlib bawaan Node.js.
- */
 function readZipEntries(filePath) {
   const buf = fs.readFileSync(filePath);
-  // Cari End of Central Directory (signature 0x06054b50) dari belakang
   let eocdOffset = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65558); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) {
@@ -203,7 +258,6 @@ function parseSheetRows(sheetXml, sharedStrings) {
 }
 
 function parsePihpsDateToIso(label) {
-  // Format PIHPS: "12/ 06/ 2026" atau "12/06/2026"
   const m = /^(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})$/.exec(label.trim());
   if (!m) return null;
   const dd = m[1].padStart(2, '0');
@@ -213,12 +267,79 @@ function parsePihpsDateToIso(label) {
 }
 
 function parsePihpsPrice(raw) {
-  if (!raw || raw === '-' || raw === '0') return null;
-  // PIHPS mengekspor pemisah ribuan koma ("16,300" atau "73,500")
-  const normalized = raw.replace(/,/g, '').replace(/\s+/g, '');
+  if (raw === null || raw === undefined) return null;
+  const str = String(raw).trim();
+  if (!str || str === '-' || str === '0') return null;
+  const normalized = str.replace(/,/g, '').replace(/\s+/g, '');
   if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
   const num = Math.round(Number(normalized));
   return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+/**
+ * Mengubah isi berkas mentah (.xlsx atau .json PIHPS) menjadi format seragam:
+ * { tanggalList: string[], baris: { nama: string, nilaiByTanggal: Map<string, number | null> }[] }
+ */
+function bacaTabelMentah(spec, rawPath) {
+  if (spec.format === 'xlsx') {
+    const entries = readZipEntries(rawPath);
+    const sharedStrings = parseSharedStrings(entries.get('xl/sharedStrings.xml'));
+    const sheetXml = entries.get('xl/worksheets/sheet1.xml');
+    if (!sheetXml) {
+      throw new Error(`sheet1.xml tidak ditemukan di ${spec.rawFile}`);
+    }
+    const rows = parseSheetRows(sheetXml, sharedStrings);
+    const headerRow = rows[0];
+    if (!headerRow || headerRow.length < 3) {
+      throw new Error(`Header tidak valid di ${spec.rawFile}`);
+    }
+
+    const dateColumns = [];
+    for (let c = 2; c < headerRow.length; c++) {
+      const iso = parsePihpsDateToIso(headerRow[c] ?? '');
+      if (iso) dateColumns.push({ colIdx: c, tanggal: iso });
+    }
+    dateColumns.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+    const baris = [];
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || !row[1]) continue;
+      const nilaiByTanggal = new Map();
+      for (const col of dateColumns) {
+        nilaiByTanggal.set(col.tanggal, parsePihpsPrice(row[col.colIdx] ?? ''));
+      }
+      baris.push({ nama: row[1].trim(), nilaiByTanggal });
+    }
+    return { tanggalList: dateColumns.map((c) => c.tanggal), baris };
+  }
+
+  // Format JSON mentah dari GetGridDataKomoditas PIHPS
+  const parsed = JSON.parse(fs.readFileSync(rawPath, 'utf8'));
+  const dataRows = Array.isArray(parsed.data) ? parsed.data : [];
+  if (dataRows.length === 0) {
+    throw new Error(`Data JSON kosong pada ${spec.rawFile}`);
+  }
+
+  const tanggalKeys = [];
+  const firstRow = dataRows[0];
+  for (const key of Object.keys(firstRow)) {
+    const iso = parsePihpsDateToIso(key);
+    if (iso) tanggalKeys.push({ rawKey: key, tanggal: iso });
+  }
+  tanggalKeys.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+  const baris = [];
+  for (const row of dataRows) {
+    const nama = String(row.name ?? '').trim();
+    if (!nama) continue;
+    const nilaiByTanggal = new Map();
+    for (const col of tanggalKeys) {
+      nilaiByTanggal.set(col.tanggal, parsePihpsPrice(row[col.rawKey]));
+    }
+    baris.push({ nama, nilaiByTanggal });
+  }
+  return { tanggalList: tanggalKeys.map((c) => c.tanggal), baris };
 }
 
 function main() {
@@ -239,28 +360,7 @@ function main() {
       throw new Error(`Berkas unduhan PIHPS tidak ditemukan: ${rawPath}`);
     }
 
-    const entries = readZipEntries(rawPath);
-    const sharedStrings = parseSharedStrings(entries.get('xl/sharedStrings.xml'));
-    const sheetXml = entries.get('xl/worksheets/sheet1.xml');
-    if (!sheetXml) {
-      throw new Error(`sheet1.xml tidak ditemukan di ${spec.rawFile}`);
-    }
-
-    const rows = parseSheetRows(sheetXml, sharedStrings);
-    const headerRow = rows[0];
-    if (!headerRow || headerRow.length < 3) {
-      throw new Error(`Header tidak valid di ${spec.rawFile}`);
-    }
-
-    const dateColumns = [];
-    for (let c = 2; c < headerRow.length; c++) {
-      const iso = parsePihpsDateToIso(headerRow[c] ?? '');
-      if (iso) {
-        dateColumns.push({ colIdx: c, tanggal: iso });
-      }
-    }
-    dateColumns.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
-
+    const { tanggalList, baris } = bacaTabelMentah(spec, rawPath);
     const nasional = [];
     const provinsiSeries = {};
     for (const item of PROVINSI_BPS_38) {
@@ -271,42 +371,38 @@ function main() {
     let totalSelKosong = 0;
     let jumlahProvinsiTerpetakan = 0;
 
-    for (let r = 1; r < rows.length; r++) {
-      const row = rows[r];
-      if (!row || !row[1]) continue;
-      const namaRow = row[1].trim();
-
-      if (namaRow.toLowerCase() === 'semua provinsi') {
-        for (const col of dateColumns) {
-          const harga = parsePihpsPrice(row[col.colIdx] ?? '');
+    for (const row of baris) {
+      if (row.nama.toLowerCase() === 'semua provinsi') {
+        for (const tanggal of tanggalList) {
+          const harga = row.nilaiByTanggal.get(tanggal) ?? null;
           if (harga !== null) {
-            nasional.push({ tanggal: col.tanggal, harga });
+            nasional.push({ tanggal, harga });
           }
         }
         continue;
       }
 
-      const mapped = pihpsToBps.get(namaRow.toLowerCase());
+      const mapped = pihpsToBps.get(row.nama.toLowerCase());
       if (!mapped) {
-        throw new Error(`Nama provinsi PIHPS belum dipetakan: "${namaRow}" di ${spec.rawFile}`);
+        throw new Error(`Nama provinsi PIHPS belum dipetakan: "${row.nama}" di ${spec.rawFile}`);
       }
 
       jumlahProvinsiTerpetakan += 1;
       const deret = [];
-      for (const col of dateColumns) {
+      for (const tanggal of tanggalList) {
         totalSelProvinsi += 1;
-        const harga = parsePihpsPrice(row[col.colIdx] ?? '');
+        const harga = row.nilaiByTanggal.get(tanggal) ?? null;
         if (harga === null) {
           totalSelKosong += 1;
         } else {
-          deret.push({ tanggal: col.tanggal, harga });
+          deret.push({ tanggal, harga });
         }
       }
       provinsiSeries[mapped.provinsiId] = deret;
     }
 
-    const tanggalMulai = dateColumns[0]?.tanggal ?? null;
-    const tanggalAkhir = dateColumns[dateColumns.length - 1]?.tanggal ?? null;
+    const tanggalMulai = tanggalList[0] ?? null;
+    const tanggalAkhir = tanggalList[tanggalList.length - 1] ?? null;
 
     const snapshotPayload = {
       komoditas: spec.komoditas,
@@ -316,7 +412,7 @@ function main() {
       tanggalUnduh: '2026-12-12',
       tanggalMulai,
       tanggalAkhir,
-      jumlahHariKerja: dateColumns.length,
+      jumlahHariKerja: tanggalList.length,
       nasional,
       provinsi: provinsiSeries,
     };
@@ -335,7 +431,7 @@ function main() {
       berkasSnapshot: `data/snapshot/${spec.outFile}`,
       tanggalMulai,
       tanggalAkhir,
-      jumlahHariKerja: dateColumns.length,
+      jumlahHariKerja: tanggalList.length,
       provinsiTersedia: jumlahProvinsiTerpetakan,
       provinsiTanpaData: PROVINSI_BPS_38.length - jumlahProvinsiTerpetakan,
       selKosong: totalSelKosong,
@@ -386,7 +482,7 @@ function main() {
     'utf8',
   );
 
-  console.log('Pembersihan PIHPS selesai:');
+  console.log(`Pembersihan PIHPS selesai (${ringkasanMetadataKomoditas.length} komoditas):`);
   for (const item of ringkasanMetadataKomoditas) {
     console.log(
       `- ${item.komoditas} (${item.varianPihps}): ${item.tanggalMulai} s.d. ${item.tanggalAkhir} (${item.jumlahHariKerja} hari), ${item.provinsiTersedia}/38 provinsi, kosong ${item.selKosong}/${item.totalSelProvinsi} (${item.persenKosong}%)`,

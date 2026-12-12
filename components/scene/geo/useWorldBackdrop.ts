@@ -74,7 +74,7 @@ function buildWorldData(collection: GeoFeatureCollection): WorldBackdropData {
         if (wz > maxZ) maxZ = wz;
       }
 
-      if (maxX >= -12.5 && minX <= 12.5 && maxZ >= -6.5 && minZ <= 6.5) {
+      if (maxX >= -25 && minX <= 25 && maxZ >= -13 && minZ <= 13) {
         blockedRings.push({ points: worldPts, minX, maxX, minZ, maxZ });
       }
     }

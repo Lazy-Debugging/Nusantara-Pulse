@@ -34,13 +34,13 @@ interface ExplorerCharacterProps {
   sharedLookAtRef?: React.MutableRefObject<THREE.Vector3>;
 }
 
-const BATAS_MIN_X = -10.5;
-const BATAS_MAX_X = 10.6;
-const BATAS_MIN_Z = -4.1;
-const BATAS_MAX_Z = 4.2;
-const INITIAL_POS: [number, number, number] = [-4.6, 0.6, 1.8];
-const INTRO_START_CAM: [number, number, number] = [0, 9.6, 12.4];
-const INTRO_START_LOOK: [number, number, number] = [0, 0.1, 0.25];
+const BATAS_MIN_X = -21.0;
+const BATAS_MAX_X = 21.2;
+const BATAS_MIN_Z = -8.2;
+const BATAS_MAX_Z = 8.4;
+const INITIAL_POS: [number, number, number] = [-9.2, 0.6, 3.6];
+const INTRO_START_CAM: [number, number, number] = [0, 18.8, 24.4];
+const INTRO_START_LOOK: [number, number, number] = [0, 0.1, 0.5];
 
 function isBlockedByForeignLand(
   x: number,
@@ -311,7 +311,7 @@ export function ExplorerCharacter({
   const rotYRef = useRef<number>(Math.PI);
   const walkPhaseRef = useRef<number>(0);
   const wavePhaseRef = useRef<number>(0);
-  const followDistRef = useRef<number>(3.6);
+  const followDistRef = useRef<number>(3.8);
   const lastNearIdRef = useRef<string | null>(null);
   const [inBoat, setInBoat] = useState<boolean>(false);
   const inBoatRef = useRef<boolean>(false);
@@ -384,9 +384,9 @@ export function ExplorerCharacter({
     const handleWheel = (e: WheelEvent) => {
       if (!active) return;
       followDistRef.current = THREE.MathUtils.clamp(
-        followDistRef.current + e.deltaY * 0.003,
-        2.3,
-        9.0,
+        followDistRef.current + e.deltaY * 0.004,
+        2.4,
+        14.0,
       );
     };
 
@@ -583,7 +583,7 @@ export function ExplorerCharacter({
 
     let nearId: string | null = standingProvince?.provinsiId ?? null;
     if (!nearId) {
-      let bestDist = 1.25;
+      let bestDist = 1.9;
       for (const prov of provinces) {
         const d = Math.hypot(
           posRef.current.x - prov.centroid[0],

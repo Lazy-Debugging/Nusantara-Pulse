@@ -41,7 +41,7 @@ export interface ProvinceGeoModel {
 
 const CENTER_LON = 118.0;
 const CENTER_LAT = -2.55;
-const SCALE = 0.44;
+const SCALE = 0.88;
 
 const NORMALISASI_KODE_PAPUA: Record<string, string> = {
   Papua: '91',
@@ -197,7 +197,7 @@ export function buildProvinceGeoModels(collection: GeoFeatureCollection): Provin
         bestArea = area;
         bestCentroid = worldCentroid;
       }
-      if (area > 0.04) {
+      if (area > 0.16) {
         propPositions.push(worldCentroid);
       }
     }

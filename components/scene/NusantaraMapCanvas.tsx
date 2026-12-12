@@ -45,8 +45,8 @@ const WARNA_RISIKO: Record<Risiko, string> = {
   tanpa_data: '#CBD5E1',
 };
 
-const OVERVIEW_CAM_POS = new THREE.Vector3(0, 9.6, 12.4);
-const OVERVIEW_TARGET = new THREE.Vector3(0, 0.1, 0.25);
+const OVERVIEW_CAM_POS = new THREE.Vector3(0, 18.8, 24.4);
+const OVERVIEW_TARGET = new THREE.Vector3(0, 0.1, 0.5);
 
 export function hitungTinggiProvinsi(ringkasan: RingkasanProvinsi | undefined): number {
   if (!ringkasan || ringkasan.risiko === 'tanpa_data' || ringkasan.selisihMedian30h === null) {
@@ -218,8 +218,8 @@ function MergedSandShore({ models }: { models: ProvinceGeoModel[] }) {
       const g = new THREE.ExtrudeGeometry(m.shapes, {
         depth: 0.05,
         bevelEnabled: true,
-        bevelThickness: 0.015,
-        bevelSize: 0.04,
+        bevelThickness: 0.02,
+        bevelSize: 0.06,
         bevelSegments: 1,
         curveSegments: 2,
         steps: 1,
@@ -275,8 +275,8 @@ function OrbitFlyToController({
   useEffect(() => {
     if (!active) return;
     if (flyTarget) {
-      desiredTarget.current.set(flyTarget[0], 0.2, flyTarget[1]);
-      desiredCamPos.current.set(flyTarget[0], 4.2, flyTarget[1] + 4.8);
+      desiredTarget.current.set(flyTarget[0], 0.25, flyTarget[1]);
+      desiredCamPos.current.set(flyTarget[0], 6.4, flyTarget[1] + 7.4);
       flyingRef.current = true;
       invalidate();
     }
@@ -529,21 +529,21 @@ export default function NusantaraMapCanvas({
       const yTop = 0.05 + h + 0.02;
 
       const anchor = geo.propPositions[0] ?? geo.centroid;
-      trees.push({ x: anchor[0] - 0.14, y: yTop, z: anchor[1] + 0.08, scale: 0.88 });
+      trees.push({ x: anchor[0] - 0.24, y: yTop, z: anchor[1] + 0.14, scale: 1.02 });
       if (geo.propPositions[1]) {
         trees.push({
-          x: geo.propPositions[1][0] + 0.1,
+          x: geo.propPositions[1][0] + 0.18,
           y: yTop,
-          z: geo.propPositions[1][1] - 0.08,
-          scale: 0.78,
+          z: geo.propPositions[1][1] - 0.14,
+          scale: 0.92,
         });
       }
 
       if (ring && ring.risiko !== 'tanpa_data') {
-        warehouses.push({ x: anchor[0] + 0.14, y: yTop, z: anchor[1] - 0.06, scale: 0.9 });
+        warehouses.push({ x: anchor[0] + 0.24, y: yTop, z: anchor[1] - 0.1, scale: 1.05 });
       }
       if (ring?.risiko === 'siaga') {
-        lighthouses.push({ x: geo.centroid[0], y: yTop, z: geo.centroid[1], scale: 1.05 });
+        lighthouses.push({ x: geo.centroid[0], y: yTop, z: geo.centroid[1], scale: 1.2 });
       }
     }
 
@@ -573,22 +573,22 @@ export default function NusantaraMapCanvas({
       frameloop={needsContinuousFrame ? 'always' : 'demand'}
       dpr={[1, 1.5]}
       camera={{
-        position: previewOnly ? [-0.6, 8.6, 11.4] : [0, 9.6, 12.4],
+        position: previewOnly ? [-1.2, 17.6, 23.2] : [0, 18.8, 24.4],
         fov: previewOnly ? 40 : 44,
         near: 0.1,
-        far: 260,
+        far: 420,
       }}
       gl={{ antialias: true, powerPreference: 'default' }}
       className="h-full w-full"
     >
       <color attach="background" args={['#65B9E8']} />
-      <fog attach="fog" args={['#8FD3F4', 26, 115]} />
+      <fog attach="fog" args={['#8FD3F4', 48, 210]} />
 
       <DrawCallProbe onStats={onRenderStats} onSceneReady={onSceneReady} />
 
       <hemisphereLight args={['#FFFFFF', '#8ED081', 0.88]} />
       <directionalLight
-        position={[10, 16, 10]}
+        position={[18, 28, 18]}
         intensity={1.25}
         color="#FFFDF5"
         castShadow
@@ -597,8 +597,8 @@ export default function NusantaraMapCanvas({
       />
 
       {/* Lautan biru tropis global */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-40, -0.05, 0]} receiveShadow>
-        <planeGeometry args={[360, 200]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-80, -0.05, 0]} receiveShadow>
+        <planeGeometry args={[720, 400]} />
         <meshStandardMaterial color="#4FAEE3" roughness={0.78} metalness={0.05} />
       </mesh>
 
@@ -687,9 +687,9 @@ export default function NusantaraMapCanvas({
               enablePan={!previewOnly}
               maxPolarAngle={Math.PI / 2.2}
               minPolarAngle={Math.PI / 6}
-              minDistance={3.2}
-              maxDistance={46}
-              target={[0, 0.1, 0.25]}
+              minDistance={4.2}
+              maxDistance={88}
+              target={[0, 0.1, 0.5]}
             />
           </>
         )

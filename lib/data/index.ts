@@ -7,6 +7,7 @@ import type {
   Skenario,
   TitikHarga,
 } from '@/lib/types';
+import { DAFTAR_KOMODITAS } from '@/lib/format';
 import { buatSimulasiFixture } from '@/lib/data/fixtures';
 import { evaluasiPeringatan } from '@/lib/model/peringatan';
 import {
@@ -18,8 +19,15 @@ import metadataJson from '@/data/snapshot/metadata.json';
 import provinsiMapJson from '@/data/snapshot/provinsi-map.json';
 import acuanJson from '@/data/snapshot/acuan.json';
 import hargaBerasJson from '@/data/snapshot/harga-beras.json';
-import hargaCabaiMerahJson from '@/data/snapshot/harga-cabai-merah.json';
+import hargaDagingAyamJson from '@/data/snapshot/harga-daging-ayam.json';
+import hargaDagingSapiJson from '@/data/snapshot/harga-daging-sapi.json';
+import hargaTelurAyamJson from '@/data/snapshot/harga-telur-ayam.json';
 import hargaBawangMerahJson from '@/data/snapshot/harga-bawang-merah.json';
+import hargaBawangPutihJson from '@/data/snapshot/harga-bawang-putih.json';
+import hargaCabaiMerahJson from '@/data/snapshot/harga-cabai-merah.json';
+import hargaCabaiRawitJson from '@/data/snapshot/harga-cabai-rawit.json';
+import hargaMinyakGorengJson from '@/data/snapshot/harga-minyak-goreng.json';
+import hargaGulaPasirJson from '@/data/snapshot/harga-gula-pasir.json';
 
 interface SnapshotHargaFile {
   komoditas: Komoditas;
@@ -50,8 +58,15 @@ interface AcuanFile {
 
 const SNAPSHOT_BY_KOMODITAS: Record<Komoditas, SnapshotHargaFile> = {
   beras: hargaBerasJson as SnapshotHargaFile,
-  cabai_merah: hargaCabaiMerahJson as SnapshotHargaFile,
+  daging_ayam: hargaDagingAyamJson as SnapshotHargaFile,
+  daging_sapi: hargaDagingSapiJson as SnapshotHargaFile,
+  telur_ayam: hargaTelurAyamJson as SnapshotHargaFile,
   bawang_merah: hargaBawangMerahJson as SnapshotHargaFile,
+  bawang_putih: hargaBawangPutihJson as SnapshotHargaFile,
+  cabai_merah: hargaCabaiMerahJson as SnapshotHargaFile,
+  cabai_rawit: hargaCabaiRawitJson as SnapshotHargaFile,
+  minyak_goreng: hargaMinyakGorengJson as SnapshotHargaFile,
+  gula_pasir: hargaGulaPasirJson as SnapshotHargaFile,
 };
 
 const PROVINSI_LIST = provinsiMapJson as ProvinsiMapEntry[];
@@ -93,20 +108,17 @@ export function getSemuaEvaluasiPrakiraan(): Record<
   Komoditas,
   { horizon7: HasilUjiBergulir; horizon14: HasilUjiBergulir }
 > {
-  return {
-    beras: {
-      horizon7: getEvaluasiPrakiraan('beras', 7),
-      horizon14: getEvaluasiPrakiraan('beras', 14),
-    },
-    cabai_merah: {
-      horizon7: getEvaluasiPrakiraan('cabai_merah', 7),
-      horizon14: getEvaluasiPrakiraan('cabai_merah', 14),
-    },
-    bawang_merah: {
-      horizon7: getEvaluasiPrakiraan('bawang_merah', 7),
-      horizon14: getEvaluasiPrakiraan('bawang_merah', 14),
-    },
-  };
+  const result = {} as Record<
+    Komoditas,
+    { horizon7: HasilUjiBergulir; horizon14: HasilUjiBergulir }
+  >;
+  for (const kom of DAFTAR_KOMODITAS) {
+    result[kom] = {
+      horizon7: getEvaluasiPrakiraan(kom, 7),
+      horizon14: getEvaluasiPrakiraan(kom, 14),
+    };
+  }
+  return result;
 }
 
 /**

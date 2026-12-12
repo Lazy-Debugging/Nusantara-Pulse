@@ -31,10 +31,30 @@ export function formatTanggalIndonesia(tanggalIso: string | null): string {
   return tanggalFormatter.format(parsed);
 }
 
+export const DAFTAR_KOMODITAS: Komoditas[] = [
+  'beras',
+  'daging_ayam',
+  'daging_sapi',
+  'telur_ayam',
+  'bawang_merah',
+  'bawang_putih',
+  'cabai_merah',
+  'cabai_rawit',
+  'minyak_goreng',
+  'gula_pasir',
+];
+
 export const LABEL_KOMODITAS: Record<Komoditas, string> = {
   beras: 'Beras',
-  cabai_merah: 'Cabai Merah',
+  daging_ayam: 'Daging Ayam',
+  daging_sapi: 'Daging Sapi',
+  telur_ayam: 'Telur Ayam',
   bawang_merah: 'Bawang Merah',
+  bawang_putih: 'Bawang Putih',
+  cabai_merah: 'Cabai Merah',
+  cabai_rawit: 'Cabai Rawit',
+  minyak_goreng: 'Minyak Goreng',
+  gula_pasir: 'Gula Pasir',
 };
 
 export const LABEL_RISIKO: Record<Risiko, string> = {

@@ -313,12 +313,12 @@ export function SimulationOverlay3D({
     const dist = start.distanceTo(end);
     const mid = new THREE.Vector3(
       (start.x + end.x) / 2,
-      Math.max(1.2, Math.min(3.2, dist * 0.34)),
+      Math.max(1.8, Math.min(4.8, dist * 0.28)),
       (start.z + end.z) / 2,
     );
 
     const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-    const tube = new THREE.TubeGeometry(curve, 36, 0.04, 8, false);
+    const tube = new THREE.TubeGeometry(curve, 40, 0.06, 8, false);
     const satuPulau = isRuteSatuPulau(visual.originProvinsiId, visual.targetProvinsiId);
     return { curve, tube, mid, satuPulau };
   }, [visual]);
