@@ -94,49 +94,66 @@ export async function POST(req: Request) {
   const prompt = bangunPrompt(data);
 
   if (geminiKey) {
-    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 280 },
-          }),
-        },
-      );
-      if (!res.ok) {
+    const configuredModel = process.env.GEMINI_MODEL?.trim();
+    const kandidatModel = Array.from(
+      new Set([
+        ...(configuredModel ? [configuredModel] : []),
+        'gemini-3.1-flash-lite',
+        'gemini-flash-lite-latest',
+      ]),
+    );
+
+    let lastStatus: number | null = null;
+    for (const model of kandidatModel) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(12_000),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 450 },
+            }),
+          },
+        );
+        lastStatus = res.status;
+        if (res.status === 404) {
+          // Model lama/retired (mis. gemini-2.5-flash untuk key baru) -> coba model fallback berikutnya
+          continue;
+        }
+        if (!res.ok) {
+          return NextResponse.json({
+            tersedia: false,
+            penyedia: 'Gemini',
+            ringkasan: `Permintaan ke layanan Gemini gagal (HTTP ${res.status}). Prakiraan statistik tetap dapat dilihat pada grafik di atas.`,
+          });
+        }
+        const json = (await res.json()) as {
+          candidates?: { content?: { parts?: { text?: string }[] } }[];
+        };
+        const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (!text) {
+          continue;
+        }
         return NextResponse.json({
-          tersedia: false,
-          penyedia: 'Gemini',
-          ringkasan: `Permintaan ke layanan Gemini gagal (HTTP ${res.status}). Prakiraan statistik tetap dapat dilihat pada grafik di atas.`,
+          tersedia: true,
+          penyedia: `Gemini (${model})`,
+          ringkasan: text,
         });
+      } catch {
+        continue;
       }
-      const json = (await res.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-      };
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (!text) {
-        return NextResponse.json({
-          tersedia: false,
-          penyedia: 'Gemini',
-          ringkasan: 'Layanan Gemini tidak mengembalikan teks ringkasan.',
-        });
-      }
-      return NextResponse.json({
-        tersedia: true,
-        penyedia: `Gemini (${model})`,
-        ringkasan: text,
-      });
-    } catch {
-      return NextResponse.json({
-        tersedia: false,
-        penyedia: 'Gemini',
-        ringkasan: 'Gagal menghubungi layanan Gemini dari server.',
-      });
     }
+
+    return NextResponse.json({
+      tersedia: false,
+      penyedia: 'Gemini',
+      ringkasan: lastStatus
+        ? `Permintaan ke layanan Gemini gagal (HTTP ${lastStatus}). Prakiraan statistik tetap dapat dilihat pada grafik di atas.`
+        : 'Gagal menghubungi layanan Gemini dari server (timeout). Prakiraan statistik tetap tersedia pada grafik di atas.',
+    });
   }
 
   if (openaiKey) {
