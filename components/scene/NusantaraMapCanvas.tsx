@@ -64,6 +64,7 @@ interface ProvinceExtrudeMeshProps {
   terdekat: boolean;
   hovered: boolean;
   previewOnly: boolean;
+  htmlPortalRef?: React.RefObject<HTMLElement | null>;
   onHover: (id: string | null) => void;
   onSelect: (id: string, centroid: [number, number]) => void;
 }
@@ -76,6 +77,7 @@ function ProvinceExtrudeMesh({
   terdekat,
   hovered,
   previewOnly,
+  htmlPortalRef,
   onHover,
   onSelect,
 }: ProvinceExtrudeMeshProps) {
@@ -224,6 +226,8 @@ function ProvinceExtrudeMesh({
         <Html
           position={[geo.centroid[0], tinggi + 0.38, geo.centroid[1]]}
           center
+          portal={htmlPortalRef as React.RefObject<HTMLElement> | undefined}
+          zIndexRange={[15, 0]}
         >
           <div className="pointer-events-none whitespace-nowrap rounded-xl border-2 border-[#42B883] bg-white px-2.5 py-1 text-[11px] text-[#285943] shadow-md">
             <div className="font-extrabold">{ringkasan.nama}</div>
@@ -502,6 +506,7 @@ interface NusantaraMapCanvasProps {
   storyProgressRef?: React.MutableRefObject<number>;
   sharedLookAtRef?: React.MutableRefObject<THREE.Vector3>;
   smoothStoryEntry?: boolean;
+  htmlPortalRef?: React.RefObject<HTMLElement | null>;
 }
 
 const DEFAULT_TOUCH_REF = { current: { x: 0, z: 0 } };
@@ -531,6 +536,7 @@ export default function NusantaraMapCanvas({
   storyProgressRef = DEFAULT_STORY_PROGRESS_REF,
   sharedLookAtRef,
   smoothStoryEntry = false,
+  htmlPortalRef,
 }: NusantaraMapCanvasProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -659,6 +665,7 @@ export default function NusantaraMapCanvas({
             terdekat={isThirdPerson && nearProvinceId === geo.provinsiId}
             hovered={hoveredId === geo.provinsiId}
             previewOnly={previewOnly}
+            htmlPortalRef={htmlPortalRef}
             onHover={setHoveredId}
             onSelect={handleProvinceSelect}
           />
@@ -674,7 +681,11 @@ export default function NusantaraMapCanvas({
 
       {/* Visualisasi Simulasi Tingkat 2 & 3: Pilar, Rute FDP, Truk/Kapal, Gudang & Pasar */}
       {simulationVisual && (
-        <SimulationOverlay3D visual={simulationVisual} hideHtmlLabels={previewOnly} />
+        <SimulationOverlay3D
+          visual={simulationVisual}
+          hideHtmlLabels={previewOnly}
+          htmlPortalRef={htmlPortalRef}
+        />
       )}
 
       {/* Penanda Status Keputusan (Belum ditindaklanjuti / Ditinjau) pada Provinsi Siaga — kapsul teks hanya muncul saat hover/aktif agar tidak menumpuk */}
@@ -684,6 +695,7 @@ export default function NusantaraMapCanvas({
           onSelectProvince={onSelect}
           activeProvinceId={hoveredId ?? nearProvinceId ?? selectedId}
           hideHtmlLabels={previewOnly}
+          htmlPortalRef={htmlPortalRef}
         />
       )}
 

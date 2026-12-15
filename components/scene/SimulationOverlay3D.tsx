@@ -165,10 +165,12 @@ function OriginWarehouseMarker({
   position,
   label,
   hideHtmlLabels = false,
+  htmlPortalRef,
 }: {
   position: [number, number, number];
   label: string;
   hideHtmlLabels?: boolean;
+  htmlPortalRef?: React.RefObject<HTMLElement | null>;
 }) {
   return (
     <group position={position}>
@@ -182,7 +184,12 @@ function OriginWarehouseMarker({
         <meshStandardMaterial color="#42B883" roughness={0.6} />
       </mesh>
       {!hideHtmlLabels && (
-        <Html position={[0, 0.48, 0]} center>
+        <Html
+          position={[0, 0.48, 0]}
+          center
+          portal={htmlPortalRef as React.RefObject<HTMLElement> | undefined}
+          zIndexRange={[15, 0]}
+        >
           <div className="pointer-events-none whitespace-nowrap rounded-lg border border-[#42B883] bg-[#DDF2D7] px-2 py-0.5 text-[9px] font-extrabold text-[#285943] shadow-sm">
             Gudang Asal · {label}
           </div>
@@ -196,10 +203,12 @@ function TargetMarketMarker({
   position,
   label,
   hideHtmlLabels = false,
+  htmlPortalRef,
 }: {
   position: [number, number, number];
   label: string;
   hideHtmlLabels?: boolean;
+  htmlPortalRef?: React.RefObject<HTMLElement | null>;
 }) {
   return (
     <group position={position}>
@@ -213,7 +222,12 @@ function TargetMarketMarker({
         <meshStandardMaterial color="#FF8A65" roughness={0.6} />
       </mesh>
       {!hideHtmlLabels && (
-        <Html position={[0, 0.42, 0]} center>
+        <Html
+          position={[0, 0.42, 0]}
+          center
+          portal={htmlPortalRef as React.RefObject<HTMLElement> | undefined}
+          zIndexRange={[15, 0]}
+        >
           <div className="pointer-events-none whitespace-nowrap rounded-lg border border-[#FF8A65] bg-[#FFE5DC] px-2 py-0.5 text-[9px] font-extrabold text-[#9F3518] shadow-sm">
             Pasar Tujuan · {label}
           </div>
@@ -228,11 +242,13 @@ export function DecisionStatusMarkers3D({
   onSelectProvince,
   activeProvinceId = null,
   hideHtmlLabels = false,
+  htmlPortalRef,
 }: {
   pins: DecisionPin3D[];
   onSelectProvince: (provinsiId: string) => void;
   activeProvinceId?: string | null;
   hideHtmlLabels?: boolean;
+  htmlPortalRef?: React.RefObject<HTMLElement | null>;
 }) {
   const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
   if (pins.length === 0) return null;
@@ -281,11 +297,16 @@ export function DecisionStatusMarkers3D({
               />
             </mesh>
             {showLabel && (
-              <Html position={[0, 0.56, 0]} center>
+              <Html
+                position={[0, 0.56, 0]}
+                center
+                portal={htmlPortalRef as React.RefObject<HTMLElement> | undefined}
+                zIndexRange={[15, 0]}
+              >
                 <button
                   type="button"
                   onClick={() => onSelectProvince(pin.provinsiId)}
-                  className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold shadow-sm transition-transform hover:scale-105 ${
+                  className={`pointer-events-auto whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold shadow-sm transition-transform hover:scale-105 ${
                     belum
                       ? 'border-[#FF8A65] bg-[#FFE5DC] text-[#9F3518]'
                       : 'border-[#42B883] bg-[#DDF2D7] text-[#285943]'
@@ -307,11 +328,13 @@ export function DecisionStatusMarkers3D({
 interface SimulationOverlay3DProps {
   visual: SimulationVisual3D | null;
   hideHtmlLabels?: boolean;
+  htmlPortalRef?: React.RefObject<HTMLElement | null>;
 }
 
 export function SimulationOverlay3D({
   visual,
   hideHtmlLabels = false,
+  htmlPortalRef,
 }: SimulationOverlay3DProps) {
   const fdpRoute = useMemo(() => {
     if (!visual || visual.jenis !== 'fdp' || !visual.originCentroid) return null;
@@ -375,7 +398,12 @@ export function SimulationOverlay3D({
         </mesh>
 
         {!hideHtmlLabels && (
-          <Html position={[0, Math.max(beforeH, afterH) + 0.44, 0]} center>
+          <Html
+            position={[0, Math.max(beforeH, afterH) + 0.44, 0]}
+            center
+            portal={htmlPortalRef as React.RefObject<HTMLElement> | undefined}
+            zIndexRange={[15, 0]}
+          >
             <div className="pointer-events-none whitespace-nowrap rounded-xl border-2 border-[#42B883] bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#285943] shadow-md">
               <div>
                 {visual.targetNama}:{' '}
@@ -398,6 +426,7 @@ export function SimulationOverlay3D({
         position={[tx + 0.34, beforeH + 0.08, tz + 0.18]}
         label={visual.targetNama}
         hideHtmlLabels={hideHtmlLabels}
+        htmlPortalRef={htmlPortalRef}
       />
 
       {/* Garis Rute Lengkung FDP + Truk / Kapal Bergerak + Gudang Asal (Tingkat 3) */}
@@ -420,10 +449,16 @@ export function SimulationOverlay3D({
             position={[visual.originCentroid[0], 0.32, visual.originCentroid[1]]}
             label={visual.originNama ?? 'Asal'}
             hideHtmlLabels={hideHtmlLabels}
+            htmlPortalRef={htmlPortalRef}
           />
 
           {!hideHtmlLabels && (
-            <Html position={[fdpRoute.mid.x, fdpRoute.mid.y + 0.32, fdpRoute.mid.z]} center>
+            <Html
+              position={[fdpRoute.mid.x, fdpRoute.mid.y + 0.32, fdpRoute.mid.z]}
+              center
+              portal={htmlPortalRef as React.RefObject<HTMLElement> | undefined}
+              zIndexRange={[15, 0]}
+            >
               <div className="pointer-events-none whitespace-nowrap rounded-xl border border-[#FFCF56] bg-[#FFF2C7] px-2.5 py-1 text-[10px] font-bold text-[#7A5600] shadow-sm">
                 <div>
                   FDP ({fdpRoute.satuPulau ? 'Truk Darat' : 'Kapal Laut'}):{' '}

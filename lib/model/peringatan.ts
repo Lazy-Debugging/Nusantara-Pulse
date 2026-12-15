@@ -147,6 +147,7 @@ export function evaluasiPeringatan({
 
   const melebihiHet = hetHap !== null && hetHap > 0 && terakhir.harga > hetHap;
   const tandaSelisih = selisihMedian30h > 0 ? '+' : '';
+  const selisihId = selisihMedian30h.toFixed(1).replace('.', ',');
 
   if (melebihiHet) {
     risiko = 'siaga';
@@ -158,22 +159,23 @@ export function evaluasiPeringatan({
   if (selisihMedian30h >= AMBANG_SIAGA_PERSEN) {
     risiko = 'siaga';
     alasan.push(
-      `[ASUMSI ambang tim] Selisih terhadap median 30 hari (${formatRupiahRingkas(median30h)}): ${tandaSelisih}${selisihMedian30h}% (ambang Siaga ≥ ${AMBANG_SIAGA_PERSEN}%).`,
+      `[ASUMSI ambang tim] Selisih terhadap median 30 hari (${formatRupiahRingkas(median30h)}): ${tandaSelisih}${selisihId}% (ambang Siaga ≥ ${AMBANG_SIAGA_PERSEN}%).`,
     );
   } else if (selisihMedian30h >= AMBANG_WASPADA_PERSEN) {
     if (risiko !== 'siaga') risiko = 'waspada';
     alasan.push(
-      `[ASUMSI ambang tim] Selisih terhadap median 30 hari (${formatRupiahRingkas(median30h)}): ${tandaSelisih}${selisihMedian30h}% (ambang Waspada ≥ ${AMBANG_WASPADA_PERSEN}%).`,
+      `[ASUMSI ambang tim] Selisih terhadap median 30 hari (${formatRupiahRingkas(median30h)}): ${tandaSelisih}${selisihId}% (ambang Waspada ≥ ${AMBANG_WASPADA_PERSEN}%).`,
     );
   } else if (risiko === 'normal') {
     alasan.push(
-      `[ASUMSI ambang tim] Selisih terhadap median 30 hari (${formatRupiahRingkas(median30h)}): ${tandaSelisih}${selisihMedian30h}% (dalam batas Normal < ${AMBANG_WASPADA_PERSEN}%).`,
+      `[ASUMSI ambang tim] Selisih terhadap median 30 hari (${formatRupiahRingkas(median30h)}): ${tandaSelisih}${selisihId}% (dalam batas Normal < ${AMBANG_WASPADA_PERSEN}%).`,
     );
   }
 
   if (perubahan7h !== null) {
     const tanda7h = perubahan7h > 0 ? '+' : '';
-    alasan.push(`Perubahan 7 hari terakhir: ${tanda7h}${perubahan7h}%.`);
+    const perubahan7hId = perubahan7h.toFixed(1).replace('.', ',');
+    alasan.push(`Perubahan 7 hari terakhir: ${tanda7h}${perubahan7hId}%.`);
   }
 
   return {

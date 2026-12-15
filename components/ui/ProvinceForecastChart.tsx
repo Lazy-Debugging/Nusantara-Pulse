@@ -107,9 +107,9 @@ export function ProvinceForecastChart({
               const num = typeof value === 'number' ? value : Number(value);
               const label =
                 name === 'aktual'
-                  ? 'Riwayat ≤ T (CONTOH)'
+                  ? 'Riwayat ≤ T (AKTUAL · PIHPS)'
                   : name === 'aktualSetelahT'
-                    ? 'Kejadian Sebenarnya (CONTOH)'
+                    ? 'Kejadian Sebenarnya (AKTUAL · PIHPS)'
                     : 'Prakiraan (PREDIKSI)';
               return [Number.isFinite(num) ? formatRupiah(num) : '-', label];
             }}

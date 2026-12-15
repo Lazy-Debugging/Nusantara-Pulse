@@ -28,7 +28,7 @@ export function TimeMachineBar({
         <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#285943]">
           <Clock className="h-3.5 w-3.5 text-[#42B883]" aria-hidden="true" />
           <span>Mesin Waktu</span>
-          <StatusBadge status="CONTOH" />
+          <StatusBadge status="AKTUAL" />
         </div>
         <span className="text-[11px] font-bold text-[#527C63]">
           {formatTanggalIndonesia(tanggalAktif)}

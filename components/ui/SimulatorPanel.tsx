@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { ClipboardCheck, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type {
   HasilSimulasi,
   JenisTindakan,
@@ -14,7 +15,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import {
   getKandidatAsalFdp,
   getKonsumsiDefaultTon,
-  jalankanSimulasiIlustratif,
+  jalankanSimulasiMurni,
   OPSI_TINDAKAN_SIMULATOR,
 } from '@/components/scene/data/timeMachineHelper';
 
@@ -57,17 +58,25 @@ export function SimulatorPanel({
   onRemoveSaved,
 }: SimulatorPanelProps) {
   const kandidatAsal = useMemo(
-    () => getKandidatAsalFdp(komoditas, provinsi.provinsiId, semuaProvinsi),
-    [komoditas, provinsi.provinsiId, semuaProvinsi],
+    () => getKandidatAsalFdp(provinsi.provinsiId, semuaProvinsi),
+    [provinsi.provinsiId, semuaProvinsi],
   );
 
   const hasilDraft = useMemo(
-    () => jalankanSimulasiIlustratif(draft, konsumsiTon),
+    () => jalankanSimulasiMurni(draft, konsumsiTon),
     [draft, konsumsiTon],
   );
 
   const maxVolume = Math.max(10, konsumsiTon);
   const asalTerpilih = kandidatAsal.find((p) => p.provinsiId === draft.asalProvinsiId);
+  const savedAktif = savedScenarios.find((s) => s.id === activeSavedId) ?? null;
+  const hasilTampil = savedAktif?.hasil ?? hasilDraft;
+  const skenarioUntukRapor = savedAktif?.skenario ?? draft;
+  const raporHref = `/keputusan?catat=1&provinsi=${skenarioUntukRapor.provinsiId}&komoditas=${skenarioUntukRapor.komoditas}&jenis=${skenarioUntukRapor.jenis}&volume=${skenarioUntukRapor.volumeTon}${
+    skenarioUntukRapor.jenis === 'fdp' && skenarioUntukRapor.asalProvinsiId
+      ? `&asal=${skenarioUntukRapor.asalProvinsiId}`
+      : ''
+  }`;
 
   const handleJenisChange = (jenis: JenisTindakan) => {
     if (jenis === 'sphp' && komoditas !== 'beras') return;
@@ -281,42 +290,52 @@ export function SimulatorPanel({
           <div className="rounded-xl bg-white p-2">
             <div className="text-[10px] font-bold text-[#527C63]">Rentang Dampak Harga</div>
             <div className="font-mono text-xs font-extrabold text-[#285943]">
-              {hasilDraft.perubahanHargaPersen
-                ? `${formatPersen(hasilDraft.perubahanHargaPersen.rendah)} s.d. ${formatPersen(hasilDraft.perubahanHargaPersen.tinggi)}`
+              {hasilTampil.perubahanHargaPersen
+                ? `${formatPersen(hasilTampil.perubahanHargaPersen.rendah)} s.d. ${formatPersen(hasilTampil.perubahanHargaPersen.tinggi)}`
                 : 'Tidak berlaku'}
             </div>
           </div>
           <div className="rounded-xl bg-white p-2">
             <div className="text-[10px] font-bold text-[#527C63]">Estimasi Biaya &amp; Waktu</div>
             <div className="font-mono text-xs font-extrabold text-[#285943]">
-              {formatRupiah(hasilDraft.biayaRupiah)}
+              {formatRupiah(hasilTampil.biayaRupiah)}
             </div>
             <div className="text-[10px] text-[#527C63]">
-              {hasilDraft.waktuHari !== null ? `~${hasilDraft.waktuHari} hari` : '-'}
-              {hasilDraft.jarakKm ? ` · ${hasilDraft.jarakKm} km (garis lurus)` : ''}
+              {hasilTampil.waktuHari !== null ? `~${hasilTampil.waktuHari} hari` : '-'}
+              {hasilTampil.jarakKm ? ` · ${hasilTampil.jarakKm} km (garis lurus)` : ''}
             </div>
           </div>
         </div>
 
         <ul className="space-y-0.5 text-[10px] text-[#285943]">
-          {hasilDraft.asumsi.map((a, i) => (
+          {hasilTampil.asumsi.map((a, i) => (
             <li key={i}>• {a}</li>
           ))}
         </ul>
 
-        <button
-          type="button"
-          disabled={savedScenarios.length >= 3}
-          onClick={handleTambahBandingkan}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#285943] bg-[#FFCF56] px-3 py-1.5 text-xs font-extrabold text-[#285943] hover:bg-[#ffd975] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>
-            {savedScenarios.length >= 3
-              ? 'Batas 3 Skenario Tercapai'
-              : `Bandingkan Skenario (${savedScenarios.length}/3)`}
-          </span>
-        </button>
+        <div className="grid grid-cols-1 gap-1.5">
+          <button
+            type="button"
+            disabled={savedScenarios.length >= 3}
+            onClick={handleTambahBandingkan}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#285943] bg-[#FFCF56] px-3 py-1.5 text-xs font-extrabold text-[#285943] hover:bg-[#ffd975] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {savedScenarios.length >= 3
+                ? 'Batas 3 Skenario Tercapai'
+                : `Bandingkan Skenario (${savedScenarios.length}/3)`}
+            </span>
+          </button>
+
+          <Link
+            href={raporHref}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full border-2 border-[#285943] bg-[#42B883] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#38a473]"
+          >
+            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Catat Keputusan di Rapor →</span>
+          </Link>
+        </div>
       </div>
 
       {/* Perbandingan Maksimal 3 Skenario Berdampingan */}
@@ -332,7 +351,14 @@ export function SimulatorPanel({
               return (
                 <div
                   key={item.id}
-                  onClick={() => onSelectSaved(terpilih ? null : item.id)}
+                  onClick={() => {
+                    if (terpilih) {
+                      onSelectSaved(null);
+                    } else {
+                      onSelectSaved(item.id);
+                      onChangeDraft({ ...item.skenario });
+                    }
+                  }}
                   className={`cursor-pointer rounded-2xl border-2 p-2.5 text-[11px] transition-colors ${
                     terpilih
                       ? 'border-[#42B883] bg-[#DDF2D7]/60'

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -17,11 +17,12 @@ import {
   Globe2,
   ShieldCheck,
 } from 'lucide-react';
+import type { CatatanKeputusan } from '@/lib/types';
 import { getRingkasan } from '@/lib/data';
-import { FIXTURE_CATATAN_KEPUTUSAN } from '@/lib/data/fixtures';
 import {
   formatPersen,
   formatRupiah,
+  formatTanggalIndonesia,
   LABEL_KOMODITAS,
   LABEL_TINDAKAN,
 } from '@/lib/format';
@@ -31,8 +32,8 @@ import { RiskBadge } from '@/components/ui/RiskBadge';
 import { useSharedScene } from '@/components/scene/SharedSceneHost';
 import {
   getKonsumsiDefaultTon,
-  jalankanSimulasiIlustratif,
-  TANGGAL_HISTORIS_CONTOH,
+  jalankanSimulasiMurni,
+  TANGGAL_TERAKHIR_PIHPS,
 } from '@/components/scene/data/timeMachineHelper';
 
 export default function BerandaPage() {
@@ -51,10 +52,23 @@ export default function BerandaPage() {
   } = useSharedScene();
 
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const [contohKeputusan, setContohKeputusan] = useState<CatatanKeputusan | null>(null);
 
   useEffect(() => {
     storyProgressRef.current = 0;
     setHomeBeat(0);
+    let cancelled = false;
+    fetch('/api/keputusan', { cache: 'no-store' })
+      .then((res) => res.json() as Promise<{ catatan?: CatatanKeputusan[] }>)
+      .then((json) => {
+        if (!cancelled && json.catatan?.[0]) {
+          setContohKeputusan(json.catatan[0]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [storyProgressRef, setHomeBeat]);
 
   const { scrollYProgress } = useScroll({
@@ -75,20 +89,18 @@ export default function BerandaPage() {
 
   const ringkasanCabai = useMemo(() => getRingkasan('cabai_merah'), []);
   const jumlahSiaga = ringkasanCabai.filter((r) => r.risiko === 'siaga').length;
-  const sorotanKalbar =
-    ringkasanCabai.find((r) => r.provinsiId === '61') ??
+  const sorotanSiaga =
+    ringkasanCabai.find((r) => r.provinsiId === '13') ??
     ringkasanCabai.find((r) => r.risiko === 'siaga') ??
     ringkasanCabai[0];
 
   const contohSimulasiFdp = useMemo(() => {
-    const tanggalTerakhir =
-      TANGGAL_HISTORIS_CONTOH[TANGGAL_HISTORIS_CONTOH.length - 1] ?? '2026-12-08';
-    return jalankanSimulasiIlustratif(
+    return jalankanSimulasiMurni(
       {
         jenis: 'fdp',
-        provinsiId: '61',
+        provinsiId: '13',
         komoditas: 'cabai_merah',
-        tanggal: tanggalTerakhir,
+        tanggal: TANGGAL_TERAKHIR_PIHPS,
         volumeTon: 24,
         asalProvinsiId: '35',
         elastisitas: { rendah: -0.3, tengah: -0.5, tinggi: -0.7 },
@@ -98,9 +110,12 @@ export default function BerandaPage() {
     );
   }, []);
 
-  const contohKeputusan = FIXTURE_CATATAN_KEPUTUSAN[0];
-
-  const handleCobaAnalis = () => {
+  const handleCobaAnalis = async () => {
+    try {
+      await fetch('/api/sesi-demo', { method: 'POST' });
+    } catch {
+      // tetap lanjutkan navigasi
+    }
     setPeranDemoAnalis(true);
     router.push('/peta');
   };
@@ -150,9 +165,9 @@ export default function BerandaPage() {
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1 text-[11px] font-extrabold text-[#285943] shadow-sm">
                       <Compass className="h-3.5 w-3.5 text-[#42B883]" aria-hidden="true" />
-                      <span>SDG 16 · Smart Governance</span>
+                      <span>SDG 16 · PIHPS BI per {formatTanggalIndonesia(TANGGAL_TERAKHIR_PIHPS)}</span>
                     </span>
-                    <StatusBadge status="CONTOH" />
+                    <StatusBadge status="AKTUAL" />
                   </div>
 
                   <div className="mx-auto max-w-2xl space-y-5">
@@ -253,7 +268,7 @@ export default function BerandaPage() {
                           Lihat Gejolaknya
                         </span>
                       </div>
-                      <StatusBadge status="CONTOH" />
+                      <StatusBadge status="AKTUAL" />
                     </div>
 
                     <h2 className="text-lg font-extrabold leading-snug text-[#285943] sm:text-xl">
@@ -264,18 +279,18 @@ export default function BerandaPage() {
                       daerah Siaga langsung terlihat.
                     </p>
 
-                    {sorotanKalbar && (
+                    {sorotanSiaga && (
                       <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl bg-[#FFF6F2] px-3.5 py-2.5 text-left">
                         <div>
                           <div className="text-xs font-extrabold text-[#285943]">
-                            {sorotanKalbar.nama} · {LABEL_KOMODITAS[sorotanKalbar.komoditas]}
+                            {sorotanSiaga.nama} · {LABEL_KOMODITAS[sorotanSiaga.komoditas]}
                           </div>
                           <div className="mt-0.5 font-mono text-xs font-bold text-[#9F3518]">
-                            {formatRupiah(sorotanKalbar.harga)} (
-                            {formatPersen(sorotanKalbar.selisihMedian30h)})
+                            {formatRupiah(sorotanSiaga.harga)} (
+                            {formatPersen(sorotanSiaga.selisihMedian30h)})
                           </div>
                         </div>
-                        <RiskBadge risiko={sorotanKalbar.risiko} />
+                        <RiskBadge risiko={sorotanSiaga.risiko} />
                       </div>
                     )}
                   </div>
@@ -318,7 +333,7 @@ export default function BerandaPage() {
 
                     <div className="mt-3 flex flex-wrap justify-center gap-1.5 md:justify-start">
                       <span className="rounded-full bg-[#E1F3FF] px-2.5 py-0.5 text-[10px] font-extrabold text-[#145882]">
-                        Jawa Timur → Kalimantan Barat
+                        Jawa Timur → Sumatera Barat
                       </span>
                       <span className="rounded-full bg-[#FFF2C7] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#7A5600]">
                         {contohSimulasiFdp.perubahanHargaPersen
@@ -363,8 +378,10 @@ export default function BerandaPage() {
                     {contohKeputusan && (
                       <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-[#F7FBEA] px-3.5 py-2 text-left text-[11px]">
                         <span className="font-extrabold text-[#285943]">
-                          {LABEL_TINDAKAN[contohKeputusan.skenario.jenis]} · BPS{' '}
-                          {contohKeputusan.skenario.provinsiId}
+                          {LABEL_TINDAKAN[contohKeputusan.skenario.jenis]} ·{' '}
+                          {ringkasanCabai.find(
+                            (r) => r.provinsiId === contohKeputusan.skenario.provinsiId,
+                          )?.nama ?? `BPS ${contohKeputusan.skenario.provinsiId}`}
                         </span>
                         <span className="rounded-full bg-[#DDF2D7] px-2 py-0.5 text-[10px] font-extrabold text-[#285943]">
                           {contohKeputusan.status}
@@ -398,9 +415,9 @@ export default function BerandaPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-center gap-2">
               <span className="text-xs font-extrabold uppercase tracking-widest text-[#42B883]">
-                NUSANTARA PULSE · SDG 16
+                NUSANTARA PULSE · PIHPS BI ({formatTanggalIndonesia(TANGGAL_TERAKHIR_PIHPS)})
               </span>
-              <StatusBadge status="CONTOH" />
+              <StatusBadge status="AKTUAL" />
             </div>
             <h2 className="text-2xl font-extrabold tracking-tight text-[#285943] sm:text-4xl">
               Siap menjelajahi kepulauan pangan Nusantara?

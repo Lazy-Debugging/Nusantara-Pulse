@@ -51,6 +51,7 @@ function bangunPrompt(data: Payload): string {
     `- Status data saat ini adalah ${data.statusData}. Jika CONTOH, sebutkan bahwa ini masih data contoh.`,
     `- Sebutkan metode prakiraan statistik (${data.prakiraan.metode}) apa adanya, jangan klaim AI menebak harga.`,
     `- Jika risiko waspada/siaga, sarankan instrumen yang relevan untuk diuji (${opsiTindakan}).`,
+    '- Jangan gunakan format Markdown seperti **tebal**, *miring*, judul #, atau backtick; tulis teks biasa yang bersih dan mudah dibaca.',
     '',
     `Provinsi: ${data.namaProvinsi}`,
     `Komoditas: ${data.komoditasLabel}`,
@@ -61,6 +62,16 @@ function bangunPrompt(data: Payload): string {
     `Aturan terpicu: ${data.alasan.join('; ') || '-'}`,
     `Prakiraan ${data.prakiraan.horizon} hari (${data.prakiraan.metode}): dari ${data.prakiraan.titikAwal ?? '-'} ke ${data.prakiraan.titikAkhir ?? '-'} (rentang ${data.prakiraan.rentangBawahAkhir ?? '-'} s.d. ${data.prakiraan.rentangAtasAkhir ?? '-'})`,
   ].join('\n');
+}
+
+function bersihkanMarkdown(teks: string): string {
+  return teks
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/^\s*\*\s+/gm, '• ')
+    .trim();
 }
 
 export async function POST(req: Request) {
@@ -140,7 +151,7 @@ export async function POST(req: Request) {
         return NextResponse.json({
           tersedia: true,
           penyedia: `Gemini (${model})`,
-          ringkasan: text,
+          ringkasan: bersihkanMarkdown(text),
         });
       } catch {
         continue;
@@ -193,7 +204,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         tersedia: true,
         penyedia: `OpenAI (${model})`,
-        ringkasan: text,
+        ringkasan: bersihkanMarkdown(text),
       });
     } catch {
       return NextResponse.json({

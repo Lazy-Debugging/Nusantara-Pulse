@@ -35,7 +35,7 @@ export function ProvinceTable2D({
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-extrabold text-[#285943]">{row.nama}</span>
-                    <StatusBadge status={row.risiko === 'tanpa_data' ? 'AKTUAL' : 'CONTOH'} />
+                    <StatusBadge status="AKTUAL" />
                   </div>
                   <div className="text-[11px] font-semibold text-[#527C63]">
                     BPS {row.provinsiId} · {formatTanggalIndonesia(row.tanggal)}
@@ -109,7 +109,7 @@ export function ProvinceTable2D({
                       <span className="font-mono font-bold text-[#285943]">
                         {formatRupiah(row.harga)}
                       </span>
-                      <StatusBadge status="CONTOH" />
+                      <StatusBadge status="AKTUAL" />
                     </div>
                   </td>
                   <td className="px-4 py-3 font-mono text-[#285943]">{formatPersen(row.perubahan7h)}</td>

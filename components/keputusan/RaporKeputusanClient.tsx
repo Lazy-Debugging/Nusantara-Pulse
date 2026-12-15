@@ -120,7 +120,7 @@ export function RaporKeputusanClient({
   const [updatingStatus, setUpdatingStatus] = useState<boolean>(false);
   const [statusPesan, setStatusPesan] = useState<{ tipe: 'ok' | 'err'; teks: string } | null>(null);
 
-  // Sinkronisasi status cookie sesi demo dari server
+  // Sinkronisasi status cookie sesi demo dari server + pre-fill dari Simulator (/keputusan?catat=1&...)
   useEffect(() => {
     let cancelled = false;
     fetch('/api/sesi-demo')
@@ -132,6 +132,44 @@ export function RaporKeputusanClient({
         setPeranDemoStore(aktif);
       })
       .catch(() => {});
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('catat') === '1') {
+        const provParam = params.get('provinsi');
+        const komParam = params.get('komoditas') as Komoditas | null;
+        const jenisParam = params.get('jenis') as JenisTindakan | null;
+        const volParam = Number(params.get('volume'));
+        const asalParam = params.get('asal');
+
+        const timer = window.setTimeout(() => {
+          if (komParam && DAFTAR_KOMODITAS.includes(komParam)) {
+            setFormKomoditas(komParam);
+          }
+          if (provParam) {
+            setFormProvinsiId(provParam);
+          }
+          if (
+            jenisParam &&
+            (['tanpa_tindakan', 'gpm', 'fdp', 'sphp'] as const).includes(jenisParam)
+          ) {
+            setFormJenis(jenisParam);
+          }
+          if (Number.isFinite(volParam) && volParam >= 0) {
+            setFormVolumeTon(volParam);
+          }
+          if (asalParam) {
+            setFormAsalProvinsiId(asalParam);
+          }
+          setFormTerbuka(true);
+        }, 0);
+        return () => {
+          cancelled = true;
+          window.clearTimeout(timer);
+        };
+      }
+    }
+
     return () => {
       cancelled = true;
     };
@@ -202,6 +240,14 @@ export function RaporKeputusanClient({
     [ringkasanForm, formProvinsiId],
   );
 
+  const asalFdpValid = useMemo(() => {
+    const cocok = kandidatAsalFdp.kandidat.some(
+      (k) => k.provinsiId === formAsalProvinsiId && k.provinsiId !== formProvinsiId,
+    );
+    if (cocok) return formAsalProvinsiId;
+    return kandidatAsalFdp.kandidat[0]?.provinsiId ?? (formProvinsiId === '35' ? '33' : '35');
+  }, [kandidatAsalFdp.kandidat, formAsalProvinsiId, formProvinsiId]);
+
   const skenarioPratinjau = useMemo<Skenario>(() => {
     const jenisAman: JenisTindakan =
       formJenis === 'sphp' && formKomoditas !== 'beras' ? 'gpm' : formJenis;
@@ -211,10 +257,7 @@ export function RaporKeputusanClient({
       komoditas: formKomoditas,
       tanggal: tanggalDataTerakhir,
       volumeTon: jenisAman === 'tanpa_tindakan' ? 0 : formVolumeTon,
-      asalProvinsiId:
-        jenisAman === 'fdp'
-          ? (formAsalProvinsiId || kandidatAsalFdp.kandidat[0]?.provinsiId || '35')
-          : undefined,
+      asalProvinsiId: jenisAman === 'fdp' ? asalFdpValid : undefined,
       elastisitas: { ...ELASTISITAS_ASUMSI_DEFAULT },
       tarifPerTonKm: TARIF_ANGKUT_ASUMSI_DEFAULT,
     };
@@ -224,8 +267,7 @@ export function RaporKeputusanClient({
     formProvinsiId,
     tanggalDataTerakhir,
     formVolumeTon,
-    formAsalProvinsiId,
-    kandidatAsalFdp.kandidat,
+    asalFdpValid,
   ]);
 
   const hasilPratinjau = useMemo(() => simulasikan(skenarioPratinjau), [skenarioPratinjau]);
@@ -416,6 +458,8 @@ export function RaporKeputusanClient({
                 <label className="space-y-1 text-xs font-bold text-[#285943]">
                   <span>Komoditas (PIHPS)</span>
                   <select
+                    id="form-komoditas"
+                    name="komoditas"
                     value={formKomoditas}
                     onChange={(e) => {
                       const nextKom = e.target.value as Komoditas;
@@ -440,6 +484,8 @@ export function RaporKeputusanClient({
                 <label className="space-y-1 text-xs font-bold text-[#285943]">
                   <span>Provinsi Tujuan (38 BPS)</span>
                   <select
+                    id="form-provinsi"
+                    name="provinsiId"
                     value={formProvinsiId}
                     onChange={(e) => setFormProvinsiId(e.target.value)}
                     className="w-full rounded-xl border border-[#CFE6C2] bg-[#F7FBEA] px-3 py-2 text-xs font-bold text-[#285943] focus:border-[#42B883] focus:outline-none"
@@ -457,6 +503,8 @@ export function RaporKeputusanClient({
                 <label className="space-y-1 text-xs font-bold text-[#285943]">
                   <span>Jenis Intervensi</span>
                   <select
+                    id="form-jenis"
+                    name="jenis"
                     value={formJenis}
                     onChange={(e) => setFormJenis(e.target.value as JenisTindakan)}
                     className="w-full rounded-xl border border-[#CFE6C2] bg-[#F7FBEA] px-3 py-2 text-xs font-bold text-[#285943] focus:border-[#42B883] focus:outline-none"
@@ -473,6 +521,8 @@ export function RaporKeputusanClient({
                 <label className="space-y-1 text-xs font-bold text-[#285943]">
                   <span>Volume (ton)</span>
                   <input
+                    id="form-volume"
+                    name="volumeTon"
                     type="number"
                     min={0}
                     max={ASUMSI_KONSUMSI_14H_TON[formKomoditas]}
@@ -486,6 +536,8 @@ export function RaporKeputusanClient({
                 <label className="space-y-1 text-xs font-bold text-[#285943]">
                   <span>Status Awal</span>
                   <select
+                    id="form-status-awal"
+                    name="statusAwal"
                     value={formStatusAwal}
                     onChange={(e) =>
                       setFormStatusAwal(e.target.value as 'ditinjau' | 'diputuskan')
@@ -502,7 +554,9 @@ export function RaporKeputusanClient({
                 <label className="block space-y-1 text-xs font-bold text-[#285943]">
                   <span>Provinsi Asal Kandidat FDP</span>
                   <select
-                    value={formAsalProvinsiId}
+                    id="form-asal-fdp"
+                    name="asalProvinsiId"
+                    value={asalFdpValid}
                     onChange={(e) => setFormAsalProvinsiId(e.target.value)}
                     className="w-full rounded-xl border border-[#FFCF56] bg-[#FFFDF2] px-3 py-2 text-xs font-bold text-[#285943] focus:border-[#42B883] focus:outline-none"
                   >
@@ -521,6 +575,8 @@ export function RaporKeputusanClient({
                   Alasan Keputusan <span className="text-[#9F3518]">(Wajib, min. 15 karakter)</span>
                 </span>
                 <textarea
+                  id="form-alasan"
+                  name="alasan"
                   required
                   minLength={15}
                   rows={3}
@@ -612,6 +668,8 @@ export function RaporKeputusanClient({
           </div>
 
           <select
+            id="filter-komoditas-pantau"
+            name="komoditasPantau"
             aria-label="Pilih komoditas untuk memantau peringatan Siaga"
             value={komoditasPantau}
             onChange={(e) => setKomoditasPantau(e.target.value as Komoditas)}
@@ -665,7 +723,7 @@ export function RaporKeputusanClient({
                     Catat Keputusan
                   </button>
                   <Link
-                    href={`/peta?provinsi=${prov.provinsiId}`}
+                    href={`/peta?provinsi=${prov.provinsiId}&komoditas=${prov.komoditas}`}
                     className="inline-flex items-center gap-1 rounded-full border border-[#CFE6C2] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#285943] hover:bg-[#F7FBEA]"
                   >
                     <MapPin className="h-3 w-3 text-[#42B883]" aria-hidden="true" />
@@ -791,7 +849,7 @@ export function RaporKeputusanClient({
                 </div>
 
                 <Link
-                  href={`/peta?provinsi=${catatanAktif.skenario.provinsiId}`}
+                  href={`/peta?provinsi=${catatanAktif.skenario.provinsiId}&komoditas=${catatanAktif.skenario.komoditas}`}
                   className="island-btn inline-flex items-center gap-1.5 bg-[#42B883] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#38a473]"
                 >
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -918,6 +976,9 @@ export function RaporKeputusanClient({
                   </div>
                   <div className="grid gap-2 sm:grid-cols-3">
                     <select
+                      id="riwayat-status-baru"
+                      name="nextStatus"
+                      aria-label="Pilih status keputusan baru"
                       value={nextStatus}
                       onChange={(e) =>
                         setNextStatus(e.target.value as CatatanKeputusan['status'])
@@ -931,6 +992,9 @@ export function RaporKeputusanClient({
                       ))}
                     </select>
                     <input
+                      id="riwayat-catatan-baru"
+                      name="nextCatatan"
+                      aria-label="Catatan tindak lanjut riwayat baru"
                       type="text"
                       required
                       minLength={8}

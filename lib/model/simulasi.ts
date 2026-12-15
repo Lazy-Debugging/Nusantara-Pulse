@@ -251,8 +251,9 @@ export function simulasikanMurni(
     tinggi: tigaNilai[2] ?? 0,
   };
 
+  const fmtDesimalId = (v: number) => String(v).replace('.', ',');
   asumsi.push(
-    `[ASUMSI] Rentang elastisitas harga: ${eRendah} / ${eTengah} / ${eTinggi} (model elastisitas ilustratif, bukan bukti kausal).`,
+    `[ASUMSI] Rentang elastisitas harga: ${fmtDesimalId(eRendah)} / ${fmtDesimalId(eTengah)} / ${fmtDesimalId(eTinggi)} (model elastisitas ilustratif, bukan bukti kausal).`,
   );
 
   // 8. Hitung biaya, jarak, dan waktu tempuh sesuai jenis tindakan

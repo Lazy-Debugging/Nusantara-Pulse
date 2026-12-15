@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Package, Search, X } from 'lucide-react';
-import type { Komoditas } from '@/lib/types';
+import type { Komoditas, StatusData } from '@/lib/types';
 import { LABEL_KOMODITAS } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
@@ -29,14 +29,14 @@ interface CommodityDropdownProps {
   value: Komoditas;
   onChange: (komoditas: Komoditas) => void;
   siagaCount?: number;
-  showContohBadge?: boolean;
+  dataStatus?: StatusData;
 }
 
 export function CommodityDropdown({
   value,
   onChange,
   siagaCount,
-  showContohBadge = false,
+  dataStatus,
 }: CommodityDropdownProps) {
   const [open, setOpen] = useState<boolean>(false);
   const [query, setQuery] = useState<string>('');
@@ -99,9 +99,9 @@ export function CommodityDropdown({
             </span>
           </>
         )}
-        {showContohBadge && (
+        {dataStatus && (
           <span className="hidden sm:inline-flex">
-            <StatusBadge status="CONTOH" />
+            <StatusBadge status={dataStatus} />
           </span>
         )}
         <ChevronDown

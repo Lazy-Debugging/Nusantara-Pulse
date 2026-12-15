@@ -15,7 +15,9 @@ export function Footer() {
           NUSANTARA PULSE — Karya mahasiswa untuk TECHCOMFEST 2027,{' '}
           <strong className="font-bold text-[#285943]">bukan situs resmi pemerintah</strong>.
         </p>
-        <p className="text-[11px] font-semibold text-[#527C63]">Data saat ini berlabel CONTOH</p>
+        <p className="text-[11px] font-semibold text-[#527C63]">
+          Harga: PIHPS Bank Indonesia (AKTUAL per 11 Des 2026) · Catatan keputusan: CONTOH
+        </p>
       </div>
     </footer>
   );

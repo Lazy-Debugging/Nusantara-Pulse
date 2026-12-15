@@ -15,9 +15,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import * as THREE from 'three';
-import type { Komoditas, RingkasanProvinsi } from '@/lib/types';
+import type { CatatanKeputusan, Komoditas, RingkasanProvinsi } from '@/lib/types';
 import { getRingkasan } from '@/lib/data';
-import { FIXTURE_CATATAN_KEPUTUSAN } from '@/lib/data/fixtures';
 import { useIndonesiaGeo } from '@/components/scene/geo/useIndonesiaGeo';
 import type { ProvinceGeoModel } from '@/components/scene/geo/indonesiaGeo';
 import type { CameraMode, StoryCameraWaypoint } from '@/components/scene/NusantaraMapCanvas';
@@ -27,8 +26,8 @@ import type {
 } from '@/components/scene/SimulationOverlay3D';
 import {
   getKonsumsiDefaultTon,
-  jalankanSimulasiIlustratif,
-  TANGGAL_HISTORIS_CONTOH,
+  jalankanSimulasiMurni,
+  TANGGAL_TERAKHIR_PIHPS,
 } from '@/components/scene/data/timeMachineHelper';
 
 const NusantaraMapCanvas = dynamic(
@@ -147,7 +146,7 @@ function gabungRingkasan38(
       perubahan7h: null,
       selisihMedian30h: null,
       risiko: 'tanpa_data',
-      alasan: ['Data tidak tersedia pada cakupan contoh saat ini'],
+      alasan: ['Data tidak tersedia di PIHPS Nasional (provinsi pemekaran belum dipisahkan dalam survei PIHPS).'],
     };
   });
 }
@@ -217,10 +216,28 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
   const [homeBeat, setHomeBeat] = useState<number>(0);
   const [petaState, setPetaState] = useState<PetaSceneBridgeState | null>(null);
   const [returningFromPeta, setReturningFromPeta] = useState<boolean>(false);
+  const [catatanKeputusan, setCatatanKeputusan] = useState<CatatanKeputusan[]>([]);
+
+  useEffect(() => {
+    if (!isSceneRoute) return;
+    let cancelled = false;
+    fetch('/api/keputusan', { cache: 'no-store' })
+      .then((res) => res.json() as Promise<{ catatan?: CatatanKeputusan[] }>)
+      .then((json) => {
+        if (!cancelled && Array.isArray(json.catatan)) {
+          setCatatanKeputusan(json.catatan);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isSceneRoute, pathname]);
 
   const storyProgressRef = useRef<number>(0);
   const touchMoveRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
   const sharedLookAtRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.1, 0.25));
+  const htmlPortalRef = useRef<HTMLDivElement | null>(null);
   const prevPathRef = useRef<string>(pathname);
 
   useEffect(() => {
@@ -255,55 +272,53 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
     [geoModels],
   );
 
-  // 4 titik kamera Beranda (adaptif Desktop & Mobile)
+  // 4 titik kamera Beranda (adaptif Desktop & Mobile) — menyorot Sumatera Barat (13), Siaga tertinggi aktual PIHPS Cabai Merah
   const storyWaypoints = useMemo<StoryCameraWaypoint[]>(() => {
-    const kalbar = geoModels?.find((m) => m.provinsiId === '61');
+    const sumbar = geoModels?.find((m) => m.provinsiId === '13');
     const jatim = geoModels?.find((m) => m.provinsiId === '35');
-    const sulsel = geoModels?.find((m) => m.provinsiId === '73');
+    const kalbar = geoModels?.find((m) => m.provinsiId === '61');
 
-    const kx = kalbar?.centroid[0] ?? -4.4;
-    const kz = kalbar?.centroid[1] ?? -1.0;
-    const jx = jatim?.centroid[0] ?? -3.0;
-    const jz = jatim?.centroid[1] ?? 4.0;
-    const sx = sulsel?.centroid[0] ?? 1.2;
-    const sz = sulsel?.centroid[1] ?? 1.8;
+    const sx = sumbar?.centroid[0] ?? -15.4;
+    const sz = sumbar?.centroid[1] ?? -1.4;
+    const jx = jatim?.centroid[0] ?? -4.6;
+    const jz = jatim?.centroid[1] ?? 4.2;
+    const kx = kalbar?.centroid[0] ?? -7.6;
+    const kz = kalbar?.centroid[1] ?? -2.2;
 
-    const midX = (kx + jx) / 2;
-    const midZ = (kz + jz) / 2;
+    const midX = (sx + jx) / 2;
+    const midZ = (sz + jz) / 2;
 
     if (isCompact) {
       return [
         { position: [-5.2, 17.6, 22.8], target: [-5.2, 0.1, -1.2] },
-        { position: [kx, 9.2, kz + 11.2], target: [kx, 0.45, kz - 2.1] },
-        { position: [midX + 0.4, 10.8, midZ + 14.4], target: [midX, 0.45, midZ - 2.3] },
-        { position: [sx - 2.2, 12.4, sz + 15.6], target: [sx - 2.2, 0.35, sz - 2.3] },
+        { position: [sx, 9.2, sz + 11.2], target: [sx, 0.45, sz - 2.1] },
+        { position: [midX + 0.4, 12.2, midZ + 16.0], target: [midX, 0.45, midZ - 2.3] },
+        { position: [kx, 12.8, kz + 16.2], target: [kx, 0.35, kz - 2.2] },
       ];
     }
 
     return [
       { position: [0, 19.2, 25.6], target: [0, 0.1, 0.5] },
-      { position: [kx - 2.0, 8.4, kz + 10.4], target: [kx - 1.7, 0.55, kz - 0.2] },
-      { position: [midX - 2.8, 10.0, midZ + 12.8], target: [midX - 1.6, 0.5, midZ] },
-      { position: [-1.8, 14.8, 20.8], target: [-1.2, 0.25, 0.3] },
+      { position: [sx - 1.8, 8.4, sz + 10.6], target: [sx - 1.4, 0.5, sz - 0.2] },
+      { position: [midX - 2.6, 11.2, midZ + 14.8], target: [midX - 1.4, 0.5, midZ] },
+      { position: [-1.8, 15.2, 21.4], target: [-1.4, 0.25, 0.3] },
     ];
   }, [geoModels, isCompact]);
 
-  // Overlay simulasi ilustratif untuk Beat 2 di Beranda
+  // Overlay simulasi ilustratif untuk Beat 2 di Beranda (FDP Jawa Timur -> Sumatera Barat)
   const homeSimulationVisual = useMemo<SimulationVisual3D | null>(() => {
     if (!isHomeRoute || homeBeat !== 2 || !geoModels) return null;
-    const targetGeo = geoModels.find((m) => m.provinsiId === '61');
+    const targetGeo = geoModels.find((m) => m.provinsiId === '13');
     const originGeo = geoModels.find((m) => m.provinsiId === '35');
-    const targetRing = homeData38.find((r) => r.provinsiId === '61');
+    const targetRing = homeData38.find((r) => r.provinsiId === '13');
     if (!targetGeo || !originGeo || !targetRing) return null;
 
-    const tanggalTerakhir =
-      TANGGAL_HISTORIS_CONTOH[TANGGAL_HISTORIS_CONTOH.length - 1] ?? '2026-12-08';
-    const hasil = jalankanSimulasiIlustratif(
+    const hasil = jalankanSimulasiMurni(
       {
         jenis: 'fdp',
-        provinsiId: '61',
+        provinsiId: '13',
         komoditas: 'cabai_merah',
-        tanggal: tanggalTerakhir,
+        tanggal: TANGGAL_TERAKHIR_PIHPS,
         volumeTon: 24,
         asalProvinsiId: '35',
         elastisitas: { rendah: -0.3, tengah: -0.5, tinggi: -0.7 },
@@ -313,9 +328,9 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
     );
 
     const beforeH = hitungTinggiRingkasan(targetRing);
-    const perubahan = hasil.perubahanHargaPersen?.tengah ?? -5.2;
+    const perubahan = hasil.perubahanHargaPersen?.tengah ?? -20.0;
     const selisihBaru = (targetRing.selisihMedian30h ?? 0) + perubahan;
-    const afterH = Math.max(0.18, Math.min(beforeH, 0.26 + Math.max(0, selisihBaru) * 0.048));
+    const afterH = Math.max(0.18, Math.min(beforeH, 0.22 + Math.max(0, selisihBaru) * 0.028));
 
     return {
       jenis: 'fdp',
@@ -332,7 +347,7 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
     };
   }, [isHomeRoute, homeBeat, geoModels, homeData38]);
 
-  // Pin status keputusan SDG 16 untuk Beat 3 di Beranda
+  // Pin status keputusan SDG 16 untuk Beat 3 di Beranda (dari API / Supabase nyata)
   const homeDecisionPins = useMemo<DecisionPin3D[]>(() => {
     if (!isHomeRoute || homeBeat !== 3 || !geoModels) return [];
     const pins: DecisionPin3D[] = [];
@@ -341,7 +356,7 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
       const geo = geoModels.find((m) => m.provinsiId === ring.provinsiId);
       if (!geo) continue;
 
-      const catatan = FIXTURE_CATATAN_KEPUTUSAN.find(
+      const catatan = catatanKeputusan.find(
         (c) =>
           c.skenario.provinsiId === ring.provinsiId && c.skenario.komoditas === 'cabai_merah',
       );
@@ -351,11 +366,11 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
         centroid: geo.centroid,
         topY: 0.05 + hitungTinggiRingkasan(ring),
         statusTindakLanjut: catatan ? catatan.status : 'belum_ditindaklanjuti',
-        umurHari: 2,
+        umurHari: 4,
       });
     }
     return pins;
-  }, [isHomeRoute, homeBeat, geoModels, homeData38]);
+  }, [isHomeRoute, homeBeat, geoModels, homeData38, catatanKeputusan]);
 
   const hideCanvasFor2D = isPetaRoute && Boolean(petaState?.hideCanvasFor2D);
   const shouldRenderCanvas =
@@ -382,11 +397,22 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
   const activeSelectedId = isPetaRoute
     ? (petaState?.selectedId ?? null)
     : homeBeat === 1 || homeBeat === 2
-      ? '61'
+      ? '13'
       : null;
 
   return (
     <SharedSceneContext.Provider value={contextValue}>
+      {/* Wadah portal HTML 3D permanen: tidak pernah di-unmount saat pindah rute agar drei <Html> bebas NotFoundError removeChild di React 19 */}
+      <div
+        ref={htmlPortalRef}
+        className={
+          isSceneRoute && !hideCanvasFor2D
+            ? 'pointer-events-none fixed inset-0 z-10 overflow-hidden'
+            : 'pointer-events-none fixed inset-0 z-0 hidden overflow-hidden'
+        }
+        aria-hidden={!isSceneRoute}
+      />
+
       {/* Satu Kanvas 3D Persisten Bersama antara / dan /peta — nol kedipan saat transisi ke karakter */}
       {shouldRenderCanvas && geoModels && (
         <div
@@ -423,6 +449,7 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
               storyProgressRef={storyProgressRef}
               sharedLookAtRef={sharedLookAtRef}
               smoothStoryEntry={returningFromPeta}
+              htmlPortalRef={htmlPortalRef}
             />
           </CanvasErrorBoundary>
         </div>

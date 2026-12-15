@@ -24,15 +24,22 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import type { Komoditas, RingkasanProvinsi, Risiko, Skenario } from '@/lib/types';
-import { FIXTURE_CATATAN_KEPUTUSAN } from '@/lib/data/fixtures';
+import type {
+  CatatanKeputusan,
+  Komoditas,
+  RingkasanProvinsi,
+  Risiko,
+  Skenario,
+} from '@/lib/types';
 import {
+  DAFTAR_KOMODITAS,
   formatPersen,
   formatRupiah,
   formatTanggalIndonesia,
   LABEL_KOMODITAS,
   LABEL_RISIKO,
 } from '@/lib/format';
+import { selisihHariKalender } from '@/lib/model/peringatan';
 import { useAppStore } from '@/lib/store';
 import { RiskBadge } from '@/components/ui/RiskBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -59,11 +66,13 @@ import type {
   SimulationVisual3D,
 } from '@/components/scene/SimulationOverlay3D';
 import {
+  getKandidatAsalFdp,
   getKonsumsiDefaultTon,
   getPrakiraanMesinWaktu,
   getRingkasanPadaTanggal,
-  jalankanSimulasiIlustratif,
-  TANGGAL_HISTORIS_CONTOH,
+  jalankanSimulasiMurni,
+  TANGGAL_HISTORIS_PIHPS,
+  TANGGAL_TERAKHIR_PIHPS,
 } from '@/components/scene/data/timeMachineHelper';
 
 const LEGENDA_RISIKO: { risiko: Risiko; warna: string }[] = [
@@ -94,7 +103,9 @@ function gabungRingkasan38(
       perubahan7h: null,
       selisihMedian30h: null,
       risiko: 'tanpa_data',
-      alasan: ['Data tidak tersedia pada cakupan contoh saat ini'],
+      alasan: [
+        'Data tidak tersedia di PIHPS Nasional (provinsi pemekaran belum dipisahkan dalam survei PIHPS).',
+      ],
     };
   });
 
@@ -128,8 +139,24 @@ export function MapStage() {
   const [cameraMode, setCameraMode] = useState<CameraMode>('third_person');
   const [panelTab, setPanelTab] = useState<'detail' | 'simulator'>('detail');
   const [horizon, setHorizon] = useState<7 | 14>(7);
-  const [tanggalIdx, setTanggalIdx] = useState<number>(TANGGAL_HISTORIS_CONTOH.length - 1);
+  const [tanggalIdx, setTanggalIdx] = useState<number>(TANGGAL_HISTORIS_PIHPS.length - 1);
   const [tampilkanAktual, setTampilkanAktual] = useState<boolean>(false);
+  const [catatanKeputusanList, setCatatanKeputusanList] = useState<CatatanKeputusan[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/keputusan', { cache: 'no-store' })
+      .then((res) => res.json() as Promise<{ catatan?: CatatanKeputusan[] }>)
+      .then((json) => {
+        if (!cancelled && Array.isArray(json.catatan)) {
+          setCatatanKeputusanList(json.catatan);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Progressive disclosure: panel inspektor, Mesin Waktu, pencarian, & legenda TERTUTUP saat baru masuk
   const [panelTerbuka, setPanelTerbuka] = useState<boolean>(false);
@@ -163,9 +190,9 @@ export function MapStage() {
   const [activeSavedId, setActiveSavedId] = useState<string | null>(null);
   const [draftSkenario, setDraftSkenario] = useState<Skenario>({
     jenis: 'fdp',
-    provinsiId: '61',
+    provinsiId: '13',
     komoditas,
-    tanggal: TANGGAL_HISTORIS_CONTOH[TANGGAL_HISTORIS_CONTOH.length - 1] ?? '2026-12-08',
+    tanggal: TANGGAL_TERAKHIR_PIHPS,
     volumeTon: 24,
     asalProvinsiId: '35',
     elastisitas: { rendah: -0.3, tengah: -0.5, tinggi: -0.7 },
@@ -173,10 +200,8 @@ export function MapStage() {
   });
 
   const tanggalAktif =
-    TANGGAL_HISTORIS_CONTOH[tanggalIdx] ??
-    TANGGAL_HISTORIS_CONTOH[TANGGAL_HISTORIS_CONTOH.length - 1] ??
-    '2026-12-08';
-  const isTanggalHistoris = tanggalIdx < TANGGAL_HISTORIS_CONTOH.length - 1;
+    TANGGAL_HISTORIS_PIHPS[tanggalIdx] ?? TANGGAL_TERAKHIR_PIHPS;
+  const isTanggalHistoris = tanggalIdx < TANGGAL_HISTORIS_PIHPS.length - 1;
 
   useEffect(() => {
     if (!introAktif || geoLoading || !sceneReady) return;
@@ -194,23 +219,30 @@ export function MapStage() {
     return () => window.clearTimeout(fallbackTimer);
   }, [introAktif]);
 
-  // Dukungan tombol "Lihat di peta" (/peta?provinsi=61) dari Rapor Keputusan
+  // Dukungan tombol "Lihat di peta" (/peta?provinsi=13&komoditas=cabai_merah) dari Rapor Keputusan
   useEffect(() => {
     if (deepLinkAppliedRef.current || !geoModels || typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const provParam = params.get('provinsi');
+    const komParam = params.get('komoditas') as Komoditas | null;
     if (!provParam) return;
     const targetGeo = geoModels.find((g) => g.provinsiId === provParam);
     if (!targetGeo) return;
     deepLinkAppliedRef.current = true;
     const timer = window.setTimeout(() => {
+      if (komParam && DAFTAR_KOMODITAS.includes(komParam)) {
+        setKomoditas(komParam);
+        setKonsumsiTon(getKonsumsiDefaultTon(komParam));
+      }
       catatJelajahProvinsi(targetGeo.provinsiId);
+      setSavedScenarios([]);
+      setActiveSavedId(null);
       setCameraMode('orbit');
       setFlyTarget(targetGeo.centroid);
       setPanelTerbuka(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [geoModels, catatJelajahProvinsi]);
+  }, [geoModels, catatJelajahProvinsi, setKomoditas]);
 
   const dataRingkasan = useMemo(
     () => gabungRingkasan38(geoModels, komoditas, tanggalAktif),
@@ -241,14 +273,25 @@ export function MapStage() {
     const provId = provinsiTerpilih?.provinsiId ?? draftSkenario.provinsiId;
     const jenisAman =
       draftSkenario.jenis === 'sphp' && komoditas !== 'beras' ? 'gpm' : draftSkenario.jenis;
+    let asalAman = draftSkenario.asalProvinsiId;
+    if (jenisAman === 'fdp') {
+      const kandidat = getKandidatAsalFdp(provId, dataRingkasan);
+      const asalValid = kandidat.some((k) => k.provinsiId === asalAman);
+      if (!asalAman || asalAman === provId || !asalValid) {
+        asalAman = kandidat[0]?.provinsiId ?? (provId === '35' ? '33' : '35');
+      }
+    } else {
+      asalAman = undefined;
+    }
     return {
       ...draftSkenario,
       jenis: jenisAman,
       provinsiId: provId,
       komoditas,
       tanggal: tanggalAktif,
+      asalProvinsiId: asalAman,
     };
-  }, [draftSkenario, provinsiTerpilih, komoditas, tanggalAktif]);
+  }, [draftSkenario, provinsiTerpilih, komoditas, tanggalAktif, dataRingkasan]);
 
   const simulationVisual = useMemo<SimulationVisual3D | null>(() => {
     if (!panelTerbuka || panelTab !== 'simulator' || !geoModels || !provinsiTerpilih) return null;
@@ -257,7 +300,7 @@ export function MapStage() {
     const skenarioAktif = saved ? saved.skenario : effectiveDraft;
     const hasilAktif = saved
       ? saved.hasil
-      : jalankanSimulasiIlustratif(skenarioAktif, konsumsiTon);
+      : jalankanSimulasiMurni(skenarioAktif, konsumsiTon);
 
     const targetGeo = geoModels.find((g) => g.provinsiId === skenarioAktif.provinsiId);
     const targetRing = dataRingkasan.find((r) => r.provinsiId === skenarioAktif.provinsiId);
@@ -266,7 +309,7 @@ export function MapStage() {
     const beforeH = hitungTinggiProvinsi(targetRing);
     const perubahan = hasilAktif.perubahanHargaPersen.tengah;
     const selisihBaru = (targetRing.selisihMedian30h ?? 0) + perubahan;
-    const afterH = Math.max(0.18, Math.min(beforeH, 0.26 + Math.max(0, selisihBaru) * 0.048));
+    const afterH = Math.max(0.18, Math.min(beforeH, 0.22 + Math.max(0, selisihBaru) * 0.028));
 
     const originGeo = skenarioAktif.asalProvinsiId
       ? geoModels.find((g) => g.provinsiId === skenarioAktif.asalProvinsiId)
@@ -297,7 +340,9 @@ export function MapStage() {
     dataRingkasan,
   ]);
 
-  // Penanda status keputusan pada provinsi Siaga (Tingkat 3 — terhubung ke fixture Rapor Keputusan)
+  // Penanda status keputusan pada provinsi Siaga (terhubung ke Rapor Keputusan Supabase / API)
+  const tanggalAcuanUmur = isTanggalHistoris ? tanggalAktif : '2026-12-15';
+
   const decisionPins = useMemo<DecisionPin3D[]>(() => {
     if (!geoModels) return [];
     const pins: DecisionPin3D[] = [];
@@ -306,10 +351,13 @@ export function MapStage() {
       const geo = geoModels.find((g) => g.provinsiId === ring.provinsiId);
       if (!geo) continue;
 
-      const catatan = FIXTURE_CATATAN_KEPUTUSAN.find(
+      const catatan = catatanKeputusanList.find(
         (c) =>
           c.skenario.provinsiId === ring.provinsiId && c.skenario.komoditas === komoditas,
       );
+      const umurHari = ring.tanggal
+        ? Math.max(1, selisihHariKalender(ring.tanggal, tanggalAcuanUmur))
+        : 1;
       const topY = 0.05 + hitungTinggiProvinsi(ring);
       pins.push({
         provinsiId: ring.provinsiId,
@@ -317,23 +365,38 @@ export function MapStage() {
         centroid: geo.centroid,
         topY,
         statusTindakLanjut: catatan ? catatan.status : 'belum_ditindaklanjuti',
-        umurHari: 2,
+        umurHari,
       });
     }
     return pins;
-  }, [geoModels, dataRingkasan, komoditas]);
+  }, [geoModels, dataRingkasan, komoditas, catatanKeputusanList, tanggalAcuanUmur]);
 
   const statusKeputusanTerpilih = useMemo(() => {
     if (!provinsiTerpilih || provinsiTerpilih.risiko !== 'siaga') return null;
-    const catatan = FIXTURE_CATATAN_KEPUTUSAN.find(
+    const catatan = catatanKeputusanList.find(
       (c) =>
         c.skenario.provinsiId === provinsiTerpilih.provinsiId &&
         c.skenario.komoditas === komoditas,
     );
+    const umurHari = provinsiTerpilih.tanggal
+      ? Math.max(1, selisihHariKalender(provinsiTerpilih.tanggal, tanggalAcuanUmur))
+      : 1;
     return catatan
       ? { status: catatan.status, ada: true as const }
-      : { status: 'Belum ditindaklanjuti · 2 hari', ada: false as const };
-  }, [provinsiTerpilih, komoditas]);
+      : {
+          status: isTanggalHistoris
+            ? `Belum ditindaklanjuti per ${formatTanggalIndonesia(tanggalAktif)}`
+            : `Belum ditindaklanjuti · ${umurHari} hari`,
+          ada: false as const,
+        };
+  }, [
+    provinsiTerpilih,
+    komoditas,
+    catatanKeputusanList,
+    tanggalAcuanUmur,
+    isTanggalHistoris,
+    tanggalAktif,
+  ]);
 
   const currentAiKey = provinsiTerpilih
     ? `${provinsiTerpilih.provinsiId}:${komoditas}:${tanggalAktif}:${horizon}`
@@ -349,6 +412,10 @@ export function MapStage() {
 
   const handlePilihProvinsi = useCallback(
     (id: string) => {
+      if (id !== selectedId) {
+        setSavedScenarios([]);
+        setActiveSavedId(null);
+      }
       catatJelajahProvinsi(id);
       setPanelTerbuka(true);
       setLegendOpen(false);
@@ -358,11 +425,15 @@ export function MapStage() {
         setFlyTarget(geo.centroid);
       }
     },
-    [catatJelajahProvinsi, geoModels, cameraMode],
+    [catatJelajahProvinsi, geoModels, cameraMode, selectedId],
   );
 
   const handleLompatProvinsi = useCallback(
     (id: string) => {
+      if (id !== selectedId) {
+        setSavedScenarios([]);
+        setActiveSavedId(null);
+      }
       catatJelajahProvinsi(id);
       setPanelTerbuka(true);
       setSearchOpen(false);
@@ -376,11 +447,15 @@ export function MapStage() {
         setWalkTarget(geo.centroid);
       }
     },
-    [catatJelajahProvinsi, geoModels, cameraMode],
+    [catatJelajahProvinsi, geoModels, cameraMode, selectedId],
   );
 
   const handleWalkToProvince = useCallback(
     (provinsiId: string, centroid?: [number, number]) => {
+      if (provinsiId !== selectedId) {
+        setSavedScenarios([]);
+        setActiveSavedId(null);
+      }
       const targetPos =
         centroid ?? geoModels?.find((g) => g.provinsiId === provinsiId)?.centroid ?? null;
       if (targetPos) {
@@ -392,7 +467,7 @@ export function MapStage() {
         setPanelTerbuka(true);
       }
     },
-    [catatJelajahProvinsi, geoModels, nearProvinceId],
+    [catatJelajahProvinsi, geoModels, nearProvinceId, selectedId],
   );
 
   const handleReachTarget = useCallback(() => {
@@ -427,7 +502,7 @@ export function MapStage() {
           selisihMedian30h: provinsiTerpilih.selisihMedian30h,
           risiko: provinsiTerpilih.risiko,
           alasan: provinsiTerpilih.alasan,
-          statusData: provinsiTerpilih.risiko === 'tanpa_data' ? 'AKTUAL' : 'CONTOH',
+          statusData: 'AKTUAL',
           prakiraan: {
             horizon: prakiraan.horizon,
             metode: prakiraan.metode,
@@ -521,7 +596,7 @@ export function MapStage() {
               value={komoditas}
               onChange={handleChangeKomoditas}
               siagaCount={jumlahSiaga}
-              showContohBadge
+              dataStatus="AKTUAL"
             />
 
             {webglTersedia && !canvasFailed && (
@@ -576,14 +651,14 @@ export function MapStage() {
         </div>
       )}
 
-      {/* HUD Atas: 1 baris responsif (kiri komoditas + kanan dock ikon, tidak saling menumpuk di HP 360px) */}
-      <div className="pointer-events-none fixed inset-x-2.5 top-2.5 z-20 flex items-start justify-between gap-2 sm:inset-x-4 md:top-16 xl:top-3.5">
+      {/* HUD Atas: 1 baris responsif (kiri komoditas + kanan dock ikon, z-40 agar popover Mesin Waktu/Cari/Legenda selalu di atas panel detail) */}
+      <div className="pointer-events-none fixed inset-x-2.5 top-2.5 z-40 flex items-start justify-between gap-2 sm:inset-x-4 md:top-16 xl:top-3.5">
         <div className="min-w-0 shrink">
           <CommodityDropdown
             value={komoditas}
             onChange={handleChangeKomoditas}
             siagaCount={jumlahSiaga}
-            showContohBadge
+            dataStatus="AKTUAL"
           />
         </div>
 
@@ -723,11 +798,11 @@ export function MapStage() {
           {timeMachineOpen && (
             <div className="fixed inset-x-3 top-14 z-30 flex justify-end sm:static sm:inset-auto">
               <TimeMachineBar
-                tanggalList={TANGGAL_HISTORIS_CONTOH}
+                tanggalList={TANGGAL_HISTORIS_PIHPS}
                 index={tanggalIdx}
                 onChangeIndex={(idx) => {
                   setTanggalIdx(idx);
-                  if (idx >= TANGGAL_HISTORIS_CONTOH.length - 1) {
+                  if (idx >= TANGGAL_HISTORIS_PIHPS.length - 1) {
                     setTampilkanAktual(false);
                   }
                 }}
@@ -793,12 +868,10 @@ export function MapStage() {
                   <h1 className="text-base font-extrabold text-[#285943]">
                     {provinsiTerpilih.nama}
                   </h1>
-                  <StatusBadge
-                    status={provinsiTerpilih.risiko === 'tanpa_data' ? 'AKTUAL' : 'CONTOH'}
-                  />
+                  <StatusBadge status="AKTUAL" />
                 </div>
                 <p className="mt-0.5 text-[11px] font-semibold text-[#527C63]">
-                  BPS {provinsiTerpilih.provinsiId} · {LABEL_KOMODITAS[provinsiTerpilih.komoditas]}
+                  BPS {provinsiTerpilih.provinsiId} · {LABEL_KOMODITAS[provinsiTerpilih.komoditas]} · PIHPS BI
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -920,10 +993,14 @@ export function MapStage() {
                       </span>
                     </div>
                     <Link
-                      href="/keputusan"
+                      href={
+                        statusKeputusanTerpilih.ada
+                          ? '/keputusan'
+                          : `/keputusan?catat=1&provinsi=${provinsiTerpilih.provinsiId}&komoditas=${komoditas}`
+                      }
                       className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#285943] hover:underline"
                     >
-                      Rapor →
+                      {statusKeputusanTerpilih.ada ? 'Rapor →' : 'Catat →'}
                     </Link>
                   </div>
                 )}
@@ -963,10 +1040,28 @@ export function MapStage() {
                       tampilkanAktualSetelahT={tampilkanAktual}
                     />
 
+                    {isTanggalHistoris && (
+                      <button
+                        type="button"
+                        onClick={() => setTampilkanAktual((v) => !v)}
+                        className={`w-full rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition-colors ${
+                          tampilkanAktual
+                            ? 'border-[#FF8A65] bg-[#FFE5DC] text-[#9F3518]'
+                            : 'border-[#65B9E8] bg-[#E1F3FF] text-[#145882] hover:bg-[#cde9fc]'
+                        }`}
+                      >
+                        {tampilkanAktual
+                          ? 'Sembunyikan yang Sebenarnya Terjadi'
+                          : 'Tampilkan yang Sebenarnya Terjadi'}
+                      </button>
+                    )}
+
                     <p className="text-[10px] leading-snug text-[#527C63]">
                       Metode:{' '}
-                      <strong className="text-[#285943]">{mesinWaktuData.prakiraan.metode}</strong>.
-                      Data dipakai hanya sampai {formatTanggalIndonesia(tanggalAktif)}.
+                      <strong className="text-[#285943]">{mesinWaktuData.prakiraan.metode}</strong>{' '}
+                      (MAPE {mesinWaktuData.prakiraan.mape.toFixed(2).replace('.', ',')}% vs Naif{' '}
+                      {mesinWaktuData.prakiraan.mapeNaif.toFixed(2).replace('.', ',')}%). Data
+                      dipakai hanya sampai {formatTanggalIndonesia(tanggalAktif)}.
                     </p>
                   </div>
                 )}
@@ -977,7 +1072,7 @@ export function MapStage() {
                       <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Ringkasan Asisten AI (LLM)</span>
                     </h2>
-                    <StatusBadge status="CONTOH" />
+                    <StatusBadge status="PREDIKSI" />
                   </div>
 
                   {!activeAi ? (
