@@ -37,6 +37,7 @@ import {
   formatPersen,
   formatRupiah,
   formatTanggalIndonesia,
+  getTanggalHariIniWib,
   LABEL_KOMODITAS,
   LABEL_RISIKO,
 } from '@/lib/format';
@@ -365,7 +366,7 @@ export function MapStage() {
   ]);
 
   // Penanda status keputusan pada provinsi Siaga (terhubung ke Rapor Keputusan Supabase / API)
-  const tanggalAcuanUmur = isTanggalHistoris ? tanggalAktif : '2026-12-15';
+  const tanggalAcuanUmur = isTanggalHistoris ? tanggalAktif : getTanggalHariIniWib();
 
   const decisionPins = useMemo<DecisionPin3D[]>(() => {
     if (!geoModels) return [];
@@ -900,6 +901,10 @@ export function MapStage() {
                     WebGL render: {drawCalls} draw calls
                   </p>
                 )}
+                <p className="border-t border-[#E7F3DF] pt-1.5 text-[10px] font-semibold text-[#527C63]">
+                  Karya mahasiswa TECHCOMFEST 2027 ·{' '}
+                  <strong className="text-[#285943]">bukan situs resmi pemerintah</strong>.
+                </p>
               </div>
             </div>
           )}
@@ -920,7 +925,7 @@ export function MapStage() {
                   <h1 className="text-base font-extrabold text-[#285943]">
                     {provinsiTerpilih.nama}
                   </h1>
-                  <StatusBadge status="AKTUAL" />
+                  {provinsiTerpilih.harga !== null && <StatusBadge status="AKTUAL" />}
                 </div>
                 <p className="mt-0.5 text-[11px] font-semibold text-[#527C63]">
                   BPS {provinsiTerpilih.provinsiId} · {LABEL_KOMODITAS[provinsiTerpilih.komoditas]} · PIHPS BI

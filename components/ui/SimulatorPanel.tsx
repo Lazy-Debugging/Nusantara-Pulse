@@ -313,6 +313,17 @@ export function SimulatorPanel({
           ))}
         </ul>
 
+        {hasilTampil.risiko.length > 0 && (
+          <div className="rounded-xl border border-[#FFD2C2] bg-[#FFF7F4] p-2 text-[10px] text-[#7A3520]">
+            <div className="mb-0.5 font-extrabold text-[#9F3518]">Risiko &amp; Batasan</div>
+            <ul className="space-y-0.5">
+              {hasilTampil.risiko.map((r, i) => (
+                <li key={i}>• {r}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-1.5">
           <button
             type="button"

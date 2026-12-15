@@ -17,6 +17,8 @@ import {
 import * as THREE from 'three';
 import type { CatatanKeputusan, Komoditas, RingkasanProvinsi } from '@/lib/types';
 import { getRingkasan } from '@/lib/data';
+import { getTanggalHariIniWib } from '@/lib/format';
+import { selisihHariKalender } from '@/lib/model/peringatan';
 import { useIndonesiaGeo } from '@/components/scene/geo/useIndonesiaGeo';
 import type { ProvinceGeoModel } from '@/components/scene/geo/indonesiaGeo';
 import type { CameraMode, StoryCameraWaypoint } from '@/components/scene/NusantaraMapCanvas';
@@ -350,6 +352,7 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
   // Pin status keputusan SDG 16 untuk Beat 3 di Beranda (dari API / Supabase nyata)
   const homeDecisionPins = useMemo<DecisionPin3D[]>(() => {
     if (!isHomeRoute || homeBeat !== 3 || !geoModels) return [];
+    const hariIniWib = getTanggalHariIniWib();
     const pins: DecisionPin3D[] = [];
     for (const ring of homeData38) {
       if (ring.risiko !== 'siaga') continue;
@@ -360,13 +363,16 @@ export function SharedSceneHost({ children }: { children: ReactNode }) {
         (c) =>
           c.skenario.provinsiId === ring.provinsiId && c.skenario.komoditas === 'cabai_merah',
       );
+      const umurHari = ring.tanggal
+        ? Math.max(1, selisihHariKalender(ring.tanggal, hariIniWib))
+        : 1;
       pins.push({
         provinsiId: ring.provinsiId,
         nama: ring.nama,
         centroid: geo.centroid,
         topY: 0.05 + hitungTinggiRingkasan(ring),
         statusTindakLanjut: catatan ? catatan.status : 'belum_ditindaklanjuti',
-        umurHari: 4,
+        umurHari,
       });
     }
     return pins;

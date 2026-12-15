@@ -31,6 +31,21 @@ export function formatTanggalIndonesia(tanggalIso: string | null): string {
   return tanggalFormatter.format(parsed);
 }
 
+const isoWibFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * Mengembalikan tanggal hari ini (YYYY-MM-DD) menurut zona waktu WIB (Asia/Jakarta)
+ * agar konsisten antara server dan klien tanpa hardcode tanggal.
+ */
+export function getTanggalHariIniWib(): string {
+  return isoWibFormatter.format(new Date());
+}
+
 export const DAFTAR_KOMODITAS: Komoditas[] = [
   'beras',
   'daging_ayam',

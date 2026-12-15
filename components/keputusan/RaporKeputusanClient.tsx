@@ -32,6 +32,7 @@ import {
   formatPersen,
   formatRupiah,
   formatTanggalIndonesia,
+  getTanggalHariIniWib,
   LABEL_KOMODITAS,
   LABEL_TINDAKAN,
 } from '@/lib/format';
@@ -247,11 +248,12 @@ export function RaporKeputusanClient({
         .filter((c) => c.skenario.komoditas === komoditasPantau)
         .map((c) => c.skenario.provinsiId),
     );
+    const hariIniWib = getTanggalHariIniWib();
     return ringkasanPantau
       .filter((p) => p.risiko === 'siaga' && !sudahDicatat.has(p.provinsiId))
       .map((p) => {
         const umurHari = p.tanggal
-          ? Math.max(1, selisihHariKalender(p.tanggal, '2026-12-15'))
+          ? Math.max(1, selisihHariKalender(p.tanggal, hariIniWib))
           : 1;
         return { prov: p, umurHari };
       });
