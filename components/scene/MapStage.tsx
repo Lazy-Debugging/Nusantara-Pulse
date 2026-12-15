@@ -15,6 +15,7 @@ import {
   Compass,
   Footprints,
   Globe2,
+  HelpCircle,
   Info,
   MapPin,
   RotateCcw,
@@ -51,6 +52,7 @@ import { CommodityDropdown } from '@/components/ui/CommodityDropdown';
 import { TimeMachineBar } from '@/components/ui/TimeMachineBar';
 import { MobileThumbstick } from '@/components/ui/MobileThumbstick';
 import { ProvinceSearchPopover } from '@/components/ui/ProvinceSearchPopover';
+import { MapOnboardingModal } from '@/components/ui/MapOnboardingModal';
 import {
   SimulatorPanel,
   type SavedScenarioItem,
@@ -134,6 +136,8 @@ export function MapStage() {
   const setKomoditas = useAppStore((s) => s.setKomoditasAktif);
   const selectedId = useAppStore((s) => s.provinsiTerpilihId);
   const catatJelajahProvinsi = useAppStore((s) => s.catatJelajahProvinsi);
+  const panduanPetaSudahDilihat = useAppStore((s) => s.panduanPetaSudahDilihat);
+  const setPanduanPetaSudahDilihat = useAppStore((s) => s.setPanduanPetaSudahDilihat);
 
   const [modeTampilan, setModeTampilan] = useState<'3d' | '2d'>('3d');
   const [cameraMode, setCameraMode] = useState<CameraMode>('third_person');
@@ -163,6 +167,7 @@ export function MapStage() {
   const [timeMachineOpen, setTimeMachineOpen] = useState<boolean>(false);
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [legendOpen, setLegendOpen] = useState<boolean>(false);
+  const [guideOpen, setGuideOpen] = useState<boolean>(false);
 
   const {
     geoModels,
@@ -218,6 +223,25 @@ export function MapStage() {
     }, 3200);
     return () => window.clearTimeout(fallbackTimer);
   }, [introAktif]);
+
+  // Tampilkan panduan & pertanyaan "Mau mencari komoditas apa?" saat pertama masuk /peta (kecuali dari deep-link provinsi)
+  useEffect(() => {
+    if (introAktif || panduanPetaSudahDilihat || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('provinsi')) {
+      setPanduanPetaSudahDilihat(true);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setGuideOpen(true);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [introAktif, panduanPetaSudahDilihat, setPanduanPetaSudahDilihat]);
+
+  const handleTutupPanduan = useCallback(() => {
+    setGuideOpen(false);
+    setPanduanPetaSudahDilihat(true);
+  }, [setPanduanPetaSudahDilihat]);
 
   // Dukungan tombol "Lihat di peta" (/peta?provinsi=13&komoditas=cabai_merah) dari Rapor Keputusan
   useEffect(() => {
@@ -638,6 +662,15 @@ export function MapStage() {
       {/* Tirai awan hanya aktif saat memuat langsung /peta; dari Beranda langsung menukik mulus ke karakter */}
       <CloudTransition visible={introAktif} onSkip={() => setIntroAktif(false)} />
 
+      {/* How-To Guide & Pilihan Komoditas saat membuka peta */}
+      <MapOnboardingModal
+        open={guideOpen && !introAktif}
+        komoditasAktif={komoditas}
+        tanggalAktif={tanggalAktif}
+        onSelectKomoditas={handleChangeKomoditas}
+        onClose={handleTutupPanduan}
+      />
+
       {geoError && (
         <div className="pointer-events-auto flex h-full flex-col items-center justify-center gap-3 bg-[#FFE5DC] p-6 text-center">
           <p className="text-sm font-bold text-[#9F3518]">{geoError}</p>
@@ -779,6 +812,25 @@ export function MapStage() {
               }`}
             >
               <Info className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              title="Panduan & Pilih Komoditas"
+              aria-label="Buka panduan cara menggunakan peta dan pilih komoditas"
+              onClick={() => {
+                setGuideOpen(true);
+                setSearchOpen(false);
+                setTimeMachineOpen(false);
+                setLegendOpen(false);
+              }}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#42B883] sm:h-8 sm:w-8 ${
+                guideOpen
+                  ? 'bg-[#42B883] text-white'
+                  : 'text-[#285943] hover:bg-[#DDF2D7]'
+              }`}
+            >
+              <HelpCircle className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 

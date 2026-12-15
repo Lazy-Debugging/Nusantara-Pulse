@@ -55,6 +55,8 @@ interface AppState {
   xpExplorer: number;
   provinsiDijelajahi: string[];
   catatJelajahProvinsi: (provinsiId: string) => void;
+  panduanPetaSudahDilihat: boolean;
+  setPanduanPetaSudahDilihat: (sudah: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -77,4 +79,6 @@ export const useAppStore = create<AppState>((set) => ({
         xpExplorer: state.xpExplorer + 20,
       };
     }),
+  panduanPetaSudahDilihat: false,
+  setPanduanPetaSudahDilihat: (panduanPetaSudahDilihat) => set({ panduanPetaSudahDilihat }),
 }));
