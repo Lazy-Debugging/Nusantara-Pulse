@@ -8,13 +8,13 @@ import type {
   TitikHarga,
 } from '@/lib/types';
 import { DAFTAR_KOMODITAS } from '@/lib/format';
-import { buatSimulasiFixture } from '@/lib/data/fixtures';
 import { evaluasiPeringatan } from '@/lib/model/peringatan';
 import {
   buatPrakiraanDariDeret,
   ujiBergulirKomoditas,
   type HasilUjiBergulir,
 } from '@/lib/model/prakiraan';
+import { simulasikanMurni, type OpsiSimulasi } from '@/lib/model/simulasi';
 import metadataJson from '@/data/snapshot/metadata.json';
 import provinsiMapJson from '@/data/snapshot/provinsi-map.json';
 import acuanJson from '@/data/snapshot/acuan.json';
@@ -186,9 +186,20 @@ export function getPrakiraan(
 }
 
 /**
- * Mensimulasikan skenario intervensi harga pangan.
- * Fungsi murni simulasi lengkap + test batas tepi dikerjakan pada Jalur B2.
+ * Mensimulasikan skenario intervensi harga pangan menggunakan fungsi murni (PRD 5.3).
+ * Mengambil angka konsumsi resmi dari data/snapshot/acuan.json jika tersedia,
+ * atau memakai nilai fallback berlabel ASUMSI jika belum tersedia.
  */
-export function simulasikan(skenario: Skenario): HasilSimulasi {
-  return buatSimulasiFixture(skenario);
+export function simulasikan(skenario: Skenario, opsi?: OpsiSimulasi): HasilSimulasi {
+  if (opsi) {
+    return simulasikanMurni(skenario, opsi);
+  }
+  const konsumsiResmi = ACUAN.konsumsiTon14Hari[skenario.komoditas]?.[skenario.provinsiId];
+  if (konsumsiResmi !== undefined) {
+    return simulasikanMurni(skenario, {
+      konsumsiPeriodeTon: konsumsiResmi,
+      sumberKonsumsi: ACUAN.sumber ?? 'acuan.json',
+    });
+  }
+  return simulasikanMurni(skenario);
 }
