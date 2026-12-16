@@ -54,6 +54,7 @@ import { TimeMachineBar } from '@/components/ui/TimeMachineBar';
 import { MobileThumbstick } from '@/components/ui/MobileThumbstick';
 import { ProvinceSearchPopover } from '@/components/ui/ProvinceSearchPopover';
 import { MapOnboardingModal } from '@/components/ui/MapOnboardingModal';
+import { OfficialSupportDataCard } from '@/components/ui/OfficialSupportDataCard';
 import {
   SimulatorPanel,
   type SavedScenarioItem,
@@ -1166,6 +1167,12 @@ export function MapStage() {
                     </div>
                   )}
                 </div>
+
+                <OfficialSupportDataCard
+                  provinsiId={provinsiTerpilih.provinsiId}
+                  namaProvinsi={provinsiTerpilih.nama}
+                  komoditas={komoditas}
+                />
               </>
             )}
           </div>

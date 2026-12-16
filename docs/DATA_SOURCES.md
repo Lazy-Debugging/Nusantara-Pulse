@@ -47,3 +47,7 @@ Dokumen ini mencatat sumber data resmi yang digunakan, tanggal unduh, serta bagi
 ## 4. Acuan HET/HAP dan Konsumsi Per Provinsi (`data/snapshot/acuan.json`)
 - **Status**: **Data tidak tersedia** — acuan resmi HET/HAP per zona dan angka konsumsi resmi 14 hari per provinsi belum diisikan dari dokumen regulasi resmi.
 - **Konsekuensi jujur**: Aturan peringatan berbasis HET/HAP dinonaktifkan secara otomatis sampai dokumen sumber resmi ditambahkan; ambang peringatan berbasis selisih median 30 hari (`≥ 10% Siaga`, `≥ 5% Waspada`) berlabel **`ASUMSI`**.
+
+## 5. Integrasi Pendukung Live Opsional (Server-Only dengan Fallback Otomatis)
+- **PIHPS Live Check (`/api/pihps-live`)**: Memanggil endpoint resmi PIHPS Nasional Bank Indonesia (`GetGridDataKomoditas`, 14 hari terakhir, *cache* server 1 jam, *timeout* 8 detik) atas permintaan pengguna di panel detail provinsi (`/peta`) untuk membandingkan harga terbaru portal BI terhadap snapshot lokal. Jika portal BI tidak merespons, aplikasi otomatis kembali (*fallback*) ke snapshot resmi 11 Desember 2026 tanpa mengarang angka.
+- **WebAPI Resmi BPS (`/api/bps-pendukung`)**: Integrasi opsional ke `https://webapi.bps.go.id/v1/api/list` (`model/indicators` dan `model/pressrelease`, domain `{kode_bps}00`, *cache* server 1 jam) yang aktif bila `BPS_API_KEY` diisi di `.env.local` / Vercel. Menampilkan Indikator Strategis & Berita Resmi Statistik (BRS) terbaru berlabel **`AKTUAL`** sebagai konteks pendukung provinsi; bila kunci belum diisi, antarmuka menyatakan status nonaktif secara jujur.

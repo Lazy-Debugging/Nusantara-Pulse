@@ -108,6 +108,7 @@ Variabel yang digunakan:
 - `SUPABASE_SERVICE_ROLE_KEY` — *Service role key* (khusus server, jangan pernah di-commit)
 - `DEMO_SESSION_SECRET` — String acak min. 32 karakter untuk tanda tangan cookie sesi Peran Demo Analis
 - `GEMINI_API_KEY` *(opsional)* — Kunci Google AI Studio untuk fitur Ringkasan Asisten AI (default model: `gemini-3.1-flash-lite` dengan *fallback* otomatis)
+- `BPS_API_KEY` *(opsional)* — Kunci WebAPI resmi BPS (`https://webapi.bps.go.id/developer/`) untuk fitur Data Pendukung BPS (indikator strategis & Berita Resmi Statistik per provinsi pada `/api/bps-pendukung`); tanpa kunci ini, data harga utama PIHPS BI dan `/api/pihps-live` tetap berjalan penuh.
 
 ### 3. Siapkan skema Supabase (sekali saja)
 Jalankan berkas berikut secara berurutan di **Supabase SQL Editor**:
