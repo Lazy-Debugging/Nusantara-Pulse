@@ -717,7 +717,14 @@ export function MapStage() {
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <MapAudioButton embedded />
+            <MapAudioButton
+              embedded
+              onOpen={() => {
+                setSearchOpen(false);
+                setTimeMachineOpen(false);
+                setLegendOpen(false);
+              }}
+            />
 
             <button
               type="button"
